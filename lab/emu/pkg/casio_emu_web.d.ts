@@ -14,6 +14,11 @@ export class Emulator {
      */
     get_sp(): number;
     /**
+     * Core nay da duoc patch mask bit 0 cua PC khi fetch chua (src/cpu.rs).
+     * runner.js do ham nay de biet co phai mask PC tung buoc tu JS khong.
+     */
+    has_odd_pc_mask(): boolean;
+    /**
      * Height of the active model's LCD in dots.
      */
     lcd_height(): number;
@@ -109,6 +114,7 @@ export interface InitOutput {
     readonly emulator_cycles: (a: number) => number;
     readonly emulator_get_pc: (a: number) => [number, number];
     readonly emulator_get_sp: (a: number) => number;
+    readonly emulator_has_odd_pc_mask: (a: number) => number;
     readonly emulator_lcd_height: (a: number) => number;
     readonly emulator_lcd_width: (a: number) => number;
     readonly emulator_load_ram: (a: number, b: number, c: number) => number;

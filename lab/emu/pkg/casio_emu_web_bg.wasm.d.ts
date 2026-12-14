@@ -5,6 +5,7 @@ export const __wbg_emulator_free: (a: number, b: number) => void;
 export const emulator_cycles: (a: number) => number;
 export const emulator_get_pc: (a: number) => [number, number];
 export const emulator_get_sp: (a: number) => number;
+export const emulator_has_odd_pc_mask: (a: number) => number;
 export const emulator_lcd_height: (a: number) => number;
 export const emulator_lcd_width: (a: number) => number;
 export const emulator_load_ram: (a: number, b: number, c: number) => number;

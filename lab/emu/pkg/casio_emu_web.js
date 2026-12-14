@@ -43,6 +43,15 @@ export class Emulator {
         return ret;
     }
     /**
+     * Core nay da duoc patch mask bit 0 cua PC khi fetch chua (src/cpu.rs).
+     * runner.js do ham nay de biet co phai mask PC tung buoc tu JS khong.
+     * @returns {boolean}
+     */
+    has_odd_pc_mask() {
+        const ret = wasm.emulator_has_odd_pc_mask(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
      * Height of the active model's LCD in dots.
      * @returns {number}
      */
