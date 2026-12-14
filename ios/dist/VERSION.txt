@@ -1,9 +1,9 @@
 CasioEmu.ipa — CASIO EMU (WKWebView + casio-emu-rs WASM)
-built     : 2026-12-14T12:28:41Z
-version   : 1.0 (2)
+built     : 2026-12-14T12:45:44Z
+version   : 1.0 (5)
 bundle id : com.kogayduoc.casioemu
 min iOS   : 15.0
 sign      : adhoc
-source    : d374544aba23f2a6987d69277077404fc4d22be2
+source    : 806721d618045fd6cfcf126d68657236037b0dfc
 note      : KHONG kem ROM CASIO. Nguoi dung tu nap rom.bin.
 license   : GPL-3.0-or-later (casio-emu-rs)
