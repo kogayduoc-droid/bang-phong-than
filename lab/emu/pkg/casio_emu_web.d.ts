@@ -10,6 +10,10 @@ export class Emulator {
      */
     get_pc(): Uint8Array;
     /**
+     * Doc SP hien tai.
+     */
+    get_sp(): number;
+    /**
      * Height of the active model's LCD in dots.
      */
     lcd_height(): number;
@@ -41,6 +45,11 @@ export class Emulator {
      */
     peek(addr: number): number;
     /**
+     * Doc 1 byte tu data space day du (RAM, SFR, ROM) — de debug trang thai
+     * man hinh (SCREEN_MODE o 0xF0xx) va cac thanh ghi ngoai vi.
+     */
+    peek_data(addr: number): number;
+    /**
      * Ghi 1 byte (giong `data[addr] = v` trong Lua cua CasioEmuX).
      */
     poke(addr: number, value: number): boolean;
@@ -48,6 +57,10 @@ export class Emulator {
      * Ghi ca khoi byte vao RAM (nap payload). Tra so byte ghi duoc.
      */
     poke_block(addr: number, data: Uint8Array | number[]): number;
+    /**
+     * Ghi 1 byte vao data space day du (RAM/SFR), khong chi vung RAM.
+     */
+    poke_data(addr: number, value: number): void;
     press(ki: number, ko: number): void;
     psw(): number;
     /**
@@ -68,6 +81,12 @@ export class Emulator {
      * Dat dia chi chay: CSR = segment (byte cao), PC = offset.
      */
     set_pc(addr: number): void;
+    /**
+     * Dat con tro stack (SP = dia chi trong data space).
+     * ROP chain nam tren stack: SP = dau chain, PC = gadget `pop pc`
+     * (fx-580VN X: 0x20D64) thi gadget dau tien trong chain duoc goi.
+     */
+    set_sp(addr: number): void;
     step(count: number): void;
 }
 
@@ -89,6 +108,7 @@ export interface InitOutput {
     readonly __wbg_emulator_free: (a: number, b: number) => void;
     readonly emulator_cycles: (a: number) => number;
     readonly emulator_get_pc: (a: number) => [number, number];
+    readonly emulator_get_sp: (a: number) => number;
     readonly emulator_lcd_height: (a: number) => number;
     readonly emulator_lcd_width: (a: number) => number;
     readonly emulator_load_ram: (a: number, b: number, c: number) => number;
@@ -98,8 +118,10 @@ export interface InitOutput {
     readonly emulator_new_with_model: (a: number, b: number, c: number, d: number) => number;
     readonly emulator_pc: (a: number) => number;
     readonly emulator_peek: (a: number, b: number) => number;
+    readonly emulator_peek_data: (a: number, b: number) => number;
     readonly emulator_poke: (a: number, b: number, c: number) => number;
     readonly emulator_poke_block: (a: number, b: number, c: number, d: number) => number;
+    readonly emulator_poke_data: (a: number, b: number, c: number) => void;
     readonly emulator_press: (a: number, b: number, c: number) => void;
     readonly emulator_psw: (a: number) => number;
     readonly emulator_ram_base: (a: number) => number;
@@ -108,6 +130,7 @@ export interface InitOutput {
     readonly emulator_render: (a: number) => [number, number];
     readonly emulator_reset: (a: number) => void;
     readonly emulator_set_pc: (a: number, b: number) => void;
+    readonly emulator_set_sp: (a: number, b: number) => void;
     readonly emulator_step: (a: number, b: number) => void;
     readonly key_table_json: () => [number, number];
     readonly model_ids: () => [number, number];

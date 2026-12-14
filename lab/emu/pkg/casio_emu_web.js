@@ -35,6 +35,14 @@ export class Emulator {
         return v1;
     }
     /**
+     * Doc SP hien tai.
+     * @returns {number}
+     */
+    get_sp() {
+        const ret = wasm.emulator_get_sp(this.__wbg_ptr);
+        return ret;
+    }
+    /**
      * Height of the active model's LCD in dots.
      * @returns {number}
      */
@@ -143,6 +151,16 @@ export class Emulator {
         return ret;
     }
     /**
+     * Doc 1 byte tu data space day du (RAM, SFR, ROM) — de debug trang thai
+     * man hinh (SCREEN_MODE o 0xF0xx) va cac thanh ghi ngoai vi.
+     * @param {number} addr
+     * @returns {number}
+     */
+    peek_data(addr) {
+        const ret = wasm.emulator_peek_data(this.__wbg_ptr, addr);
+        return ret;
+    }
+    /**
      * Ghi 1 byte (giong `data[addr] = v` trong Lua cua CasioEmuX).
      * @param {number} addr
      * @param {number} value
@@ -164,6 +182,14 @@ export class Emulator {
         const len0 = WASM_VECTOR_LEN;
         const ret = wasm.emulator_poke_block(this.__wbg_ptr, val2, ptr0, len0);
         return ret >>> 0;
+    }
+    /**
+     * Ghi 1 byte vao data space day du (RAM/SFR), khong chi vung RAM.
+     * @param {number} addr
+     * @param {number} value
+     */
+    poke_data(addr, value) {
+        wasm.emulator_poke_data(this.__wbg_ptr, addr, value);
     }
     /**
      * @param {number} ki
@@ -217,6 +243,15 @@ export class Emulator {
      */
     set_pc(addr) {
         wasm.emulator_set_pc(this.__wbg_ptr, addr);
+    }
+    /**
+     * Dat con tro stack (SP = dia chi trong data space).
+     * ROP chain nam tren stack: SP = dau chain, PC = gadget `pop pc`
+     * (fx-580VN X: 0x20D64) thi gadget dau tien trong chain duoc goi.
+     * @param {number} addr
+     */
+    set_sp(addr) {
+        wasm.emulator_set_sp(this.__wbg_ptr, addr);
     }
     /**
      * @param {number} count
