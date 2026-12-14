@@ -106,6 +106,15 @@ def main() -> int:
         print("can kiem tra tay: web/src/lib.rs -> impl Emulator")
         return 1
 
+    # write_data/read_data den tu trait Bus -> phai import
+    if "Bus" not in src.split("pub struct Emulator")[0]:
+        src = src.replace(
+            "use casio_emu_rs::cpu::Cpu;",
+            "use casio_emu_rs::cpu::{Bus, Cpu};",
+            1,
+        )
+        print("  them: use casio_emu_rs::cpu::{Bus, Cpu};")
+
     src = src.replace(anchor, METHODS + anchor, 1)
     path.write_text(src, encoding="utf-8")
 
