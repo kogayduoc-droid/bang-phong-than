@@ -1,0 +1,449 @@
+; payload.hex  |  768 byte  |  base 0xE9E0  |  ket thuc 0xECDF  |  swap=True
+
+00E9E0   08 D0    L    R0, 8[BP]
+00E9E2   30 33    OR   R3, #48
+00E9E4   8C 60    ADDC R0, #140
+00E9E6   30 30    OR   R0, #48
+00E9E8   A1 21    AND  R1, #161
+00E9EA   30 30    OR   R0, #48
+00E9EC   20 19    ADD  R9, #32
+00E9EE   0A 0A    MOV  R10, #10
+00E9F0   98 46    XOR  R6, #152
+00E9F2   30 30    OR   R0, #48
+00E9F4   D9          .DB 0xD9
+00E9F5   F2          .DB 0xF2
+00E9F6   D8 00    MOV  R0, #216
+00E9F8   7B 34    OR   R4, #123
+00E9FA   30 31    OR   R1, #48
+00E9FC   01 08    MOV  R8, #1
+00E9FE   EC          .DB 0xEC
+00E9FF   D8 3D    OR   R13, #216
+00EA01   CC 30    OR   R0, #204
+00EA03   32 7B    SUB  R11, #50
+00EA05   34 30    OR   R0, #52
+00EA07   31 00    MOV  R0, #49
+00EA09   03          .DB 0x03
+00EA0A   DA 1E    ADD  R14, #218
+00EA0C   08 D0    L    R0, 8[BP]
+00EA0E   30 33    OR   R3, #48
+00EA10   A0 5C    SUBC R12, #160
+00EA12   30 30    OR   R0, #48
+00EA14   3B          .DB 0x3B
+00EA15   9A 30    OR   R0, #154
+00EA17   31 61    ADDC R1, #49
+00EA19   70 30    OR   R0, #112
+00EA1B   31          .DB 0x31
+00EA1C   AC 30    OR   R0, #172
+00EA1E   30 32    OR   R2, #48
+00EA20   EC 0C    MOV  R12, #236
+00EA22   30 31    OR   R1, #48
+00EA24   D7          .DB 0xD7
+00EA25   BE          .DB 0xBE
+00EA26   C6          .DB 0xC6
+00EA27   96 30    OR   R0, #150
+00EA29   31 09    MOV  R9, #49
+00EA2B   4C 30    OR   R0, #76
+00EA2D   31 11    ADD  R1, #49
+00EA2F   21 30    OR   R0, #33
+00EA31   32 11    ADD  R1, #50
+00EA33   21 30    OR   R0, #33
+00EA35   32          .DB 0x32
+00EA36   F2 02    MOV  R2, #242
+00EA38   30 32    OR   R2, #48
+00EA3A   60 64    ADDC R4, #96
+00EA3C   30 31    OR   R1, #48
+00EA3E   C6          .DB 0xC6
+00EA3F   96 30    OR   R0, #150
+00EA41   31          .DB 0x31
+00EA42   A2 46    XOR  R6, #162
+00EA44   30 30    OR   R0, #48
+00EA46   D7          .DB 0xD7
+00EA47   C6          .DB 0xC6
+00EA48   F0          .DB 0xF0
+00EA49   D4 30    OR   R0, #212
+00EA4B   32          .DB 0x32
+00EA4C   D7          .DB 0xD7
+00EA4D   C8 7E    SUB  R14, #200
+00EA4F   92 30    OR   R0, #146
+00EA51   32 5F    SUBC R15, #50
+00EA53   DE 30    OR   R0, #222
+00EA55   31 00    MOV  R0, #49
+00EA57   40          .DB 0x40
+00EA58   9E          .DB 0x9E
+00EA59   8A 30    OR   R0, #138
+00EA5B   30          .DB 0x30
+00EA5C   F2 02    MOV  R2, #242
+00EA5E   30 32    OR   R2, #48
+00EA60   60 64    ADDC R4, #96
+00EA62   30 31    OR   R1, #48
+00EA64   F0          .DB 0xF0
+00EA65   D4 30    OR   R0, #212
+00EA67   32          .DB 0x32
+00EA68   EA 03    MOV  R3, #234
+00EA6A   A1 21    AND  R1, #161
+00EA6C   30 30    OR   R0, #48
+00EA6E   00 00    MOV  R0, #0
+00EA70   00 00    MOV  R0, #0
+00EA72   98 46    XOR  R6, #152
+00EA74   30 30    OR   R0, #48
+00EA76   E3          .DB 0xE3
+00EA77   D4 00    MOV  R0, #212
+00EA79   00          .DB 0x00
+00EA7A   A1 21    AND  R1, #161
+00EA7C   30 30    OR   R0, #48
+00EA7E   00 00    MOV  R0, #0
+00EA80   00 00    MOV  R0, #0
+00EA82   98 46    XOR  R6, #152
+00EA84   30 30    OR   R0, #48
+00EA86   E3          .DB 0xE3
+00EA87   D4 00    MOV  R0, #212
+00EA89   00          .DB 0x00
+00EA8A   EB 7D    SUB  R13, #235
+00EA8C   30 32    OR   R2, #48
+00EA8E   D9          .DB 0xD9
+00EA8F   98          .DB 0x98
+00EA90   C1 21    AND  R1, #193
+00EA92   30 31    OR   R1, #48
+00EA94   07 30    OR   R0, #7
+00EA96   30 32    OR   R2, #48
+00EA98   DA 08    MOV  R8, #218
+00EA9A   D7 FC    RT   
+00EA9C   19 74    SUB  R4, #25
+00EA9E   30 31    OR   R1, #48
+00EAA0   04 5C    SUBC R12, #4
+00EAA2   30 32    OR   R2, #48
+00EAA4   D7 54    SUBC R4, #215
+00EAA6   01          .DB 0x01
+00EAA7   FE          .DB 0xFE
+00EAA8   EA 04    MOV  R4, #234
+00EAAA   D7 48    XOR  R8, #215
+00EAAC   B2          .DB 0xB2
+00EAAD   BA          .DB 0xBA
+00EAAE   9A          .DB 0x9A
+00EAAF   D2 30    OR   R0, #210
+00EAB1   30 08    MOV  R8, #48
+00EAB3   D0 30    OR   R0, #208
+00EAB5   33 7B    SUB  R11, #51
+00EAB7   DA 30    OR   R0, #218
+00EAB9   31 00    MOV  R0, #49
+00EABB   03          .DB 0x03
+00EABC   EC          .DB 0xEC
+00EABD   C9 00    MOV  R0, #201
+00EABF   05 00    MOV  R0, #5
+00EAC1   00 3B    OR   R11, #0
+00EAC3   66 30    OR   R0, #102
+00EAC5   31 61    ADDC R1, #49
+00EAC7   70 30    OR   R0, #112
+00EAC9   31 4B    XOR  R11, #49
+00EACB   D8 30    OR   R0, #216
+00EACD   31          .DB 0x31
+00EACE   A7 5A    SUBC R10, #167
+00EAD0   30 31    OR   R1, #48
+00EAD2   EB 7D    SUB  R13, #235
+00EAD4   30 32    OR   R2, #48
+00EAD6   D1          .DB 0xD1
+00EAD7   C6          .DB 0xC6
+00EAD8   C1 21    AND  R1, #193
+00EADA   30 31    OR   R1, #48
+00EADC   07 30    OR   R0, #7
+00EADE   30 32    OR   R2, #48
+00EAE0   DA 06    MOV  R6, #218
+00EAE2   D8 70    SUB  R0, #216
+00EAE4   19 74    SUB  R4, #25
+00EAE6   30 31    OR   R1, #48
+00EAE8   B3 4A    XOR  R10, #179
+00EAEA   30 31    OR   R1, #48
+00EAEC   61 70    SUB  R0, #97
+00EAEE   30 31    OR   R1, #48
+00EAF0   A1 21    AND  R1, #161
+00EAF2   30 30    OR   R0, #48
+00EAF4   D8 26    AND  R6, #216
+00EAF6   D3 38    OR   R8, #211
+00EAF8   79 21    AND  R1, #121
+00EAFA   30 31    OR   R1, #48
+00EAFC   D3 38    OR   R8, #211
+00EAFE   00 00    MOV  R0, #0
+00EB00   DC          .DB 0xDC
+00EB01   8C 30    OR   R0, #140
+00EB03   31 08    MOV  R8, #49
+00EB05   D0 30    OR   R0, #208
+00EB07   33          .DB 0x33
+00EB08   F2 02    MOV  R2, #242
+00EB0A   30 32    OR   R2, #48
+00EB0C   77          .DB 0x77
+00EB0D   DA 30    OR   R0, #218
+00EB0F   31 00    MOV  R0, #49
+00EB11   B8 4B    XOR  R11, #184
+00EB13   D6 30    OR   R0, #214
+00EB15   31          .DB 0x31
+00EB16   9C          .DB 0x9C
+00EB17   A5 30    OR   R0, #165
+00EB19   30          .DB 0x30
+00EB1A   D8 6C    ADDC R12, #216
+00EB1C   D9 5A    SUBC R10, #217
+00EB1E   1F 72    SUB  R2, #31
+00EB20   30 32    OR   R2, #48
+00EB22   B3 4A    XOR  R10, #179
+00EB24   30 31    OR   R1, #48
+00EB26   61 70    SUB  R0, #97
+00EB28   30 31    OR   R1, #48
+00EB2A   82 74    SUB  R4, #130
+00EB2C   30 31    OR   R1, #48
+00EB2E   AC 30    OR   R0, #172
+00EB30   30 32    OR   R2, #48
+00EB32   11 21    AND  R1, #17
+00EB34   30 32    OR   R2, #48
+00EB36   A6          .DB 0xA6
+00EB37   CA 30    OR   R0, #202
+00EB39   31          .DB 0x31
+00EB3A   C1 21    AND  R1, #193
+00EB3C   30 31    OR   R1, #48
+00EB3E   07 30    OR   R0, #7
+00EB40   30 32    OR   R2, #48
+00EB42   DA 06    MOV  R6, #218
+00EB44   D8          .DB 0xD8
+00EB45   B0 19    ADD  R9, #176
+00EB47   74 30    OR   R0, #116
+00EB49   31          .DB 0x31
+00EB4A   A1 21    AND  R1, #161
+00EB4C   30 30    OR   R0, #48
+00EB4E   D3 1A    ADD  R10, #211
+00EB50   D3 42    XOR  R2, #211
+00EB52   65 2D    AND  R13, #101
+00EB54   30 31    OR   R1, #48
+00EB56   D3 1A    ADD  R10, #211
+00EB58   EC          .DB 0xEC
+00EB59   DE 78    SUB  R8, #222
+00EB5B   7E 30    OR   R0, #126
+00EB5D   32 08    MOV  R8, #50
+00EB5F   D0 30    OR   R0, #208
+00EB61   33          .DB 0x33
+00EB62   B3 24    AND  R4, #179
+00EB64   30 31    OR   R1, #48
+00EB66   A8 77    SUB  R7, #168
+00EB68   30 31    OR   R1, #48
+00EB6A   5F          .DB 0x5F
+00EB6B   DE 30    OR   R0, #222
+00EB6D   31 00    MOV  R0, #49
+00EB6F   12          .DB 0x12
+00EB70   92          .DB 0x92
+00EB71   C2 30    OR   R0, #194
+00EB73   31 00    MOV  R0, #49
+00EB75   00 07    MOV  R7, #0
+00EB77   30 30    OR   R0, #48
+00EB79   32          .DB 0x32
+00EB7A   DA 06    MOV  R6, #218
+00EB7C   D9 30    OR   R0, #217
+00EB7E   19 74    SUB  R4, #25
+00EB80   30 31    OR   R1, #48
+00EB82   94          .DB 0x94
+00EB83   A2 30    OR   R0, #162
+00EB85   32          .DB 0x32
+00EB86   E9          .DB 0xE9
+00EB87   EC 4B    XOR  R11, #236
+00EB89   D6 30    OR   R0, #214
+00EB8B   31          .DB 0x31
+00EB8C   94          .DB 0x94
+00EB8D   A2 30    OR   R0, #162
+00EB8F   32 00    MOV  R0, #50
+00EB91   20          .DB 0x20
+00EB92   9E          .DB 0x9E
+00EB93   8A 30    OR   R0, #138
+00EB95   30 1B    ADD  R11, #48
+00EB97   A8 30    OR   R0, #168
+00EB99   32 5F    SUBC R15, #50
+00EB9B   DE 30    OR   R0, #222
+00EB9D   31 00    MOV  R0, #49
+00EB9F   16          .DB 0x16
+00EBA0   92          .DB 0x92
+00EBA1   C2 30    OR   R0, #194
+00EBA3   31 00    MOV  R0, #49
+00EBA5   00 07    MOV  R7, #0
+00EBA7   30 30    OR   R0, #48
+00EBA9   32          .DB 0x32
+00EBAA   DA 08    MOV  R8, #218
+00EBAC   D9 30    OR   R0, #217
+00EBAE   19 74    SUB  R4, #25
+00EBB0   30 31    OR   R1, #48
+00EBB2   7B 34    OR   R4, #123
+00EBB4   30 31    OR   R1, #48
+00EBB6   E9          .DB 0xE9
+00EBB7   EC 20    AND  R0, #236
+00EBB9   19 39    OR   R9, #25
+00EBBB   D8 30    OR   R0, #216
+00EBBD   31          .DB 0x31
+00EBBE   89 78    SUB  R8, #137
+00EBC0   30 31    OR   R1, #48
+00EBC2   D2 00    MOV  R0, #210
+00EBC4   9D          .DB 0x9D
+00EBC5   E8 30    OR   R0, #232
+00EBC7   30 3D    OR   R13, #48
+00EBC9   DE 30    OR   R0, #222
+00EBCB   32          .DB 0x32
+00EBCC   EC 0A    MOV  R10, #236
+00EBCE   30 31    OR   R1, #48
+00EBD0   36 38    OR   R8, #54
+00EBD2   30 78    SUB  R8, #48
+00EBD4   3A          .DB 0x3A
+00EBD5   B8          .DB 0xB8
+00EBD6   D9          .DB 0xD9
+00EBD7   E6          .DB 0xE6
+00EBD8   EC          .DB 0xEC
+00EBD9   D0          .DB 0xD0
+00EBDA   A5       CMP  R10, R8
+00EBDB   88 30    OR   R0, #136
+00EBDD   31 1F    ADD  R15, #49
+00EBDF   74 30    OR   R0, #116
+00EBE1   32          .DB 0x32
+00EBE2   A8          .DB 0xA8
+00EBE3   A6 30    OR   R0, #166
+00EBE5   30          .DB 0x30
+00EBE6   EA          .DB 0xEA
+00EBE7   B5          .DB 0xB5
+00EBE8   EB 7D    SUB  R13, #235
+00EBEA   30 32    OR   R2, #48
+00EBEC   00 00    MOV  R0, #0
+00EBEE   C1 21    AND  R1, #193
+00EBF0   30 31    OR   R1, #48
+00EBF2   07 30    OR   R0, #7
+00EBF4   30 32    OR   R2, #48
+00EBF6   DA 08    MOV  R8, #218
+00EBF8   D9 5A    SUBC R10, #217
+00EBFA   19 74    SUB  R4, #25
+00EBFC   30 31    OR   R1, #48
+00EBFE   04 5C    SUBC R12, #4
+00EC00   30 32    OR   R2, #48
+00EC02   D8 02    MOV  R2, #216
+00EC04   02 40    XOR  R0, #2
+00EC06   EA          .DB 0xEA
+00EC07   B2          .DB 0xB2
+00EC08   D7          .DB 0xD7
+00EC09   F6          .DB 0xF6
+00EC0A   B2          .DB 0xB2
+00EC0B   BA          .DB 0xBA
+00EC0C   9D 12    ADD  R2, #157
+00EC0E   30 30    OR   R0, #48
+00EC10   D9 6A    ADDC R10, #217
+00EC12   F5          .DB 0xF5
+00EC13   EA 30    OR   R0, #234
+00EC15   32 6E    ADDC R14, #50
+00EC17   7A 30    OR   R0, #122
+00EC19   31 30    OR   R0, #49
+00EC1B   30          .DB 0x30
+00EC1C   EC          .DB 0xEC
+00EC1D   B4          .DB 0xB4
+00EC1E   EC 0C    MOV  R12, #236
+00EC20   30 31    OR   R1, #48
+00EC22   DA 0C    MOV  R12, #218
+00EC24   9C 21    AND  R1, #156
+00EC26   30 30    OR   R0, #48
+00EC28   08 D0    L    R0, 8[BP]
+00EC2A   30 33    OR   R3, #48
+00EC2C   FA 0C    MOV  R12, #250
+00EC2E   30 32    OR   R2, #48
+00EC30   F0          .DB 0xF0
+00EC31   D4 30    OR   R0, #212
+00EC33   32 00    MOV  R0, #50
+00EC35   00          .DB 0x00
+00EC36   C6 4A    XOR  R10, #198
+00EC38   30 31    OR   R1, #48
+00EC3A   53          .DB 0x53
+00EC3B   87 30    OR   R0, #135
+00EC3D   31 1F    ADD  R15, #49
+00EC3F   74 30    OR   R0, #116
+00EC41   32          .DB 0x32
+00EC42   EC 46    XOR  R6, #236
+00EC44   F0          .DB 0xF0
+00EC45   D4 30    OR   R0, #212
+00EC47   32          .DB 0x32
+00EC48   E9          .DB 0xE9
+00EC49   EC          .DB 0xEC
+00EC4A   89 74    SUB  R4, #137
+00EC4C   30 31    OR   R1, #48
+00EC4E   00 00    MOV  R0, #0
+00EC50   9C       ST   R0, [9]
+00EC51   A0 30    OR   R0, #160
+00EC53   30          .DB 0x30
+00EC54   E9          .DB 0xE9
+00EC55   E8          .DB 0xE8
+00EC56   EA          .DB 0xEA
+00EC57   BA          .DB 0xBA
+00EC58   E2 54    SUBC R4, #226
+00EC5A   30 30    OR   R0, #48
+00EC5C   EC 4A    XOR  R10, #236
+00EC5E   AC 30    OR   R0, #172
+00EC60   30 32    OR   R2, #48
+00EC62   EC 0C    MOV  R12, #236
+00EC64   30 31    OR   R1, #48
+00EC66   DA 1A    ADD  R10, #218
+00EC68   9C 21    AND  R1, #156
+00EC6A   30 30    OR   R0, #48
+00EC6C   84          .DB 0x84
+00EC6D   8C 30    OR   R0, #140
+00EC6F   32 07    MOV  R7, #50
+00EC71   30 30    OR   R0, #48
+00EC73   32          .DB 0x32
+00EC74   DA 06    MOV  R6, #218
+00EC76   D9 00    MOV  R0, #217
+00EC78   19 74    SUB  R4, #25
+00EC7A   30 31    OR   R1, #48
+00EC7C   E2 54    SUBC R4, #226
+00EC7E   30 30    OR   R0, #48
+00EC80   EC 4E    XOR  R14, #236
+00EC82   9B 68    ADDC R8, #155
+00EC84   30 30    OR   R0, #48
+00EC86   07 30    OR   R0, #7
+00EC88   30 32    OR   R2, #48
+00EC8A   DA 06    MOV  R6, #218
+00EC8C   D9          .DB 0xD9
+00EC8D   E6 19    ADD  R9, #230
+00EC8F   74 30    OR   R0, #116
+00EC91   31          .DB 0x31
+00EC92   F7          .DB 0xF7
+00EC93   80 30    OR   R0, #128
+00EC95   32 00    MOV  R0, #50
+00EC97   00 5C    SUBC R12, #0
+00EC99   78 30    OR   R0, #120
+00EC9B   31          .DB 0x31
+00EC9C   D1          .DB 0xD1
+00EC9D   82 77    SUB  R7, #130
+00EC9F   38 30    OR   R0, #56
+00ECA1   32 00    MOV  R0, #50
+00ECA3   3F          .DB 0x3F
+00ECA4   80 40    XOR  R0, #128
+00ECA6   80 44    XOR  R4, #128
+00ECA8   C0 46    XOR  R6, #192
+00ECAA   80          .DB 0x80
+00ECAB   C0          .DB 0xC0
+00ECAC   80          .DB 0x80
+00ECAD   80          .DB 0x80
+00ECAE   80          .DB 0x80
+00ECAF   80          .DB 0x80
+00ECB0   80          .DB 0x80
+00ECB1   80 00    MOV  R0, #128
+00ECB3   7F 00    MOV  R0, #127
+00ECB5   12 07    MOV  R7, #18
+00ECB7   44 07    MOV  R7, #68
+00ECB9   40 07    MOV  R7, #64
+00ECBB   44 30    OR   R0, #68
+00ECBD   30          .DB 0x30
+00ECBE   D9          .DB 0xD9
+00ECBF   98 04    MOV  R4, #152
+00ECC1   80          .DB 0x80
+00ECC2   D9          .DB 0xD9
+00ECC3   92          .DB 0x92
+00ECC4   F9 00    MOV  R0, #249
+00ECC6   00 00    MOV  R0, #0
+00ECC8   D9          .DB 0xD9
+00ECC9   98 00    MOV  R0, #152
+00ECCB   FD 00    MOV  R0, #253
+00ECCD   36 00    MOV  R0, #54
+00ECCF   00 36    OR   R6, #0
+00ECD1   38 30    OR   R0, #56
+00ECD3   78 3A    OR   R10, #120
+00ECD5   B8 00    MOV  R0, #184
+00ECD7   00 63    ADDC R3, #0
+00ECD9   53 72    SUB  R2, #83
+00ECDB   6F 3A    OR   R10, #111
+00ECDD   65 00    MOV  R0, #101
+00ECDF   30       MOV  R0, #48
