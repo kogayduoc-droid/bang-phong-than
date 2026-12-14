@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-512.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CASIO EMU">
+<meta name="description" content="Chạy game RAM (ROP payload) fx-580VN X bằng emulator nX-U8/100 — tự nạp ROM của bạn.">
+<title>CASIO EMU — chạy game RAM fx-580VN X</title>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#1e293b; --panel2:#243346; --line:#334155;
+    --txt:#e2e8f0; --dim:#94a3b8; --acc:#38bdf8; --ok:#4ade80; --warn:#fbbf24; --bad:#f87171;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{
+    background:var(--bg);color:var(--txt);
+    font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    display:flex;flex-direction:column;
+  }
+  header{
+    padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  }
+  header h1{margin:0;font-size:15px;letter-spacing:.5px}
+  header h1 span{color:var(--acc)}
+  .tag{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:99px;padding:1px 8px}
+  main{flex:1;overflow:auto;padding:12px}
+  .wrap{max-width:760px;margin:0 auto}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+  .card h2{margin:0 0 8px;font-size:12px;color:var(--acc);letter-spacing:.6px;text-transform:uppercase}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  button.btn,label.btn{
+    background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:9px;
+    padding:10px 14px;font:inherit;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;
+  }
+  button.btn:active,label.btn:active{transform:scale(.97)}
+  button.btn.primary{background:var(--acc);color:#082f49;border-color:var(--acc);font-weight:700}
+  button.btn:disabled{opacity:.45;pointer-events:none}
+  button.btn.danger{background:#3f1d1d;color:var(--bad);border-color:#7f1d1d}
+  .k{color:var(--dim);font-size:12px}
+  .lcd-box{background:#0b1220;border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;justify-content:center}
+  #lcd{width:100%;max-width:576px;height:auto;image-rendering:pixelated;background:#0a1020;border-radius:6px}
+  .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px;font-size:12px}
+  .stats b{display:block;color:var(--acc);font-size:12px}
+  @media(max-width:520px){ .stats{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  #keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  #keys button{padding:14px 4px;font-size:12px;border-radius:10px;background:var(--panel2);color:var(--txt);border:1px solid var(--line);font:inherit}
+  #keys button:active{background:var(--acc);color:#082f49}
+  #log{background:#0b1220;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px;
+       max-height:150px;overflow:auto;white-space:pre-wrap;margin:0}
+  .note{font-size:12px;color:var(--dim);margin:6px 0 0}
+  .warn{color:var(--warn)}
+  .file-ok{color:var(--ok)}
+</style>
+</head>
+<body>
+<header>
+  <h1>CASIO <span>EMU</span></h1>
+  <span class="tag">fx-580VN X · chạy ROP payload</span>
+  <span class="tag" id="modeltag">chưa nạp ROM</span>
+</header>
+
+<main>
+<div class="wrap">
+
+  <div class="card">
+    <h2>1 · ROM của bạn</h2>
+    <div class="row">
+      <label class="btn primary">📂 Nạp rom.bin<input type="file" id="romFile" accept=".bin,.rom,application/octet-stream" hidden></label>
+      <button class="btn" id="btnBoot" disabled>⏻ Boot firmware</button>
+      <span class="k" id="romInfo">Không có ROM trong app. Bạn tự nạp bản dump của máy bạn.</span>
+    </div>
+    <p class="note">App <b>không kèm ROM</b> (ROM là firmware có bản quyền của CASIO). Đây là cách sử dụng hợp lệ:
+      dump ROM từ máy/máy tính của chính bạn, hoặc dùng ROM từ emulator chính hãng.</p>
+  </div>
+
+  <div class="card">
+    <h2>2 · Payload game RAM (ROP chain)</h2>
+    <div class="row">
+      <label class="btn">📄 Nạp .hex / .bin<input type="file" id="payloadFile" accept=".hex,.bin,.txt" hidden></label>
+      <button class="btn" id="btnSample">Nạp mẫu Flappy</button>
+      <label class="k"><input type="checkbox" id="fixWord2" checked> sửa word lỗi 0xA121→0xA120</label>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <span class="k">Địa chỉ chạy (hex)</span>
+      <select id="baseSel">
+        <option value="0xD730" selected>0xD730 (chỗ launcher chung copy payload tới)</option>
+        <option value="0xE9E0">0xE9E0 (địa chỉ nạp trong PDF)</option>
+      </select>
+      <button class="btn primary" id="btnInject" disabled>⚡ Nạp &amp; kích hoạt chain</button>
+    </div>
+    <p class="note">Payload là <b>ROP chain</b> — chuỗi địa chỉ gọi gadget trong ROM, nên <b>cần ROM thật</b> mới chạy.
+      Không có ROM thì app vẫn nạp/sửa/xem được payload.</p>
+  </div>
+
+  <div class="card">
+    <h2>3 · Màn hình máy tính</h2>
+    <div class="lcd-box"><canvas id="lcd" width="192" height="64"></canvas></div>
+    <div class="stats">
+      <div><span class="k">PC</span><b id="stPc">—</b></div>
+      <div><span class="k">SP</span><b id="stSp">—</b></div>
+      <div><span class="k">Chu kỳ</span><b id="stCyc">0</b></div>
+      <div><span class="k">Trạng thái</span><b id="stPhase">—</b></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="btnRun" disabled>▶ Chạy</button>
+      <button class="btn" id="btnStep" disabled>⇥ 1 khối</button>
+      <button class="btn danger" id="btnReset" disabled>↺ Reset máy</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>4 · Bàn phím</h2>
+    <div id="keys"></div>
+    <p class="note">Bấm giữ để gửi phím xuống emulator (nạp ROM xong sẽ có đủ phím của fx-580VN X).</p>
+  </div>
+
+  <div class="card">
+    <h2>Nhật ký</h2>
+    <pre id="log">Sẵn sàng.</pre>
+  </div>
+
+</div>
+</main>
+
+<script type="module">
+import { createEmu, parseHex, PHASE, FX580VNX, keys as loadKeys, initEmu } from "./emu/runner.js";
+
+const $ = (id) => document.getElementById(id);
+const logEl = $("log");
+const canvas = $("lcd");
+const ctx = canvas.getContext("2d");
+
+let session = null;
+let romBytes = null;
+let payloadBytes = null;
+let running = false;
+let rafId = 0;
+let keyMap = [];
+
+function log(msg) {
+  const t = new Date().toTimeString().slice(0, 8);
+  logEl.textContent += "\n[" + t + "] " + msg;
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+function setTag(id, text) { $(id).textContent = text; }
+
+function drawLcd(px) {
+  const w = canvas.width, h = canvas.height;
+  const img = ctx.createImageData(w, h);
+  const bg = [10, 16, 32], fg = [226, 232, 240];
+  for (let i = 0; i < w * h; i++) {
+    const on = px[i] ? 1 : 0;
+    const c = on ? fg : bg;
+    img.data[i * 4] = c[0]; img.data[i * 4 + 1] = c[1]; img.data[i * 4 + 2] = c[2]; img.data[i * 4 + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function refreshStats() {
+  if (!session) return;
+  const st = session.status();
+  $("stPc").textContent = "0x" + st.addr.toString(16).toUpperCase().padStart(5, "0");
+  $("stSp").textContent = "0x" + st.sp.toString(16).toUpperCase().padStart(4, "0");
+  $("stCyc").textContent = Math.round(st.cycles).toLocaleString("vi-VN");
+  $("stPhase").textContent = st.phase;
+  drawLcd(session.render());
+}
+
+function updateButtons() {
+  const hasRom = !!session;
+  $("btnBoot").disabled = !hasRom || running;
+  $("btnInject").disabled = !hasRom || !payloadBytes || running;
+  $("btnRun").disabled = !hasRom || running;
+  $("btnStep").disabled = !hasRom || running;
+  $("btnReset").disabled = !hasRom || running;
+}
+
+function frame() {
+  if (!running || !session) return;
+  // Chay mot khoi nho moi frame, giu UI muot.
+  const phase = session.step(12000);
+  refreshStats();
+  if (phase === PHASE.STALLED) {
+    log("CPU dừng (chờ phím hoặc gặp lệnh lạ) — PC=0x" + session.status().pc.toString(16).toUpperCase());
+    running = false;
+    updateButtons();
+    return;
+  }
+  rafId = requestAnimationFrame(frame);
+}
+
+function startRun() {
+  if (!session || running) return;
+  running = true;
+  updateButtons();
+  rafId = requestAnimationFrame(frame);
+}
+
+function stopRun() {
+  running = false;
+  cancelAnimationFrame(rafId);
+  updateButtons();
+}
+
+// ---------- ROM ----------
+$("romFile").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const buf = new Uint8Array(await file.arrayBuffer());
+    romBytes = buf;
+    await bootWithRom(buf);
+  } catch (err) {
+    log("Lỗi nạp ROM: " + err.message);
+  }
+});
+
+async function bootWithRom(bytes) {
+  stopRun();
+  session = await createEmu(bytes, "fx580vnx");
+  setTag("modeltag", session.modelName());
+  $("romInfo").innerHTML = '<span class="file-ok">ROM ' + bytes.length.toLocaleString("vi-VN") + ' byte ✓</span>';
+  log("Đã nạp ROM (" + bytes.length + " byte), model " + session.modelName() +
+      ", RAM 0x" + session.emu.ram_base().toString(16).toUpperCase() + "–0x" +
+      (session.emu.ram_base() + session.emu.ram_size() - 1).toString(16).toUpperCase());
+  // Nap bang phim theo model
+  keyMap = await loadKeys();
+  buildKeys();
+  session.skipBoot();
+  refreshStats();
+  updateButtons();
+}
+
+$("btnBoot").addEventListener("click", () => {
+  if (!session) return;
+  log("Boot firmware (2.000.000 bước)…");
+  session.boot(2000000, 200000);
+  refreshStats();
+  log("Boot xong — PC=0x" + session.status().addr.toString(16).toUpperCase());
+});
+
+// ---------- Payload ----------
+$("payloadFile").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const text = await file.text();
+  payloadBytes = file.name.toLowerCase().endsWith(".bin")
+    ? new Uint8Array(await file.arrayBuffer())
+    : parseHex(text);
+  log("Đã nạp payload " + payloadBytes.length + " byte từ " + file.name);
+  updateButtons();
+});
+
+$("btnSample").addEventListener("click", async () => {
+  const res = await fetch("./sample/flappy.hex");
+  payloadBytes = parseHex(await res.text());
+  log("Đã nạp payload mẫu Flappy " + payloadBytes.length + " byte");
+  updateButtons();
+});
+
+$("btnInject").addEventListener("click", () => {
+  if (!session || !payloadBytes) return;
+  try {
+    const base = parseInt($("baseSel").value, 16);
+    const fix = $("fixWord2").checked;
+    const n = session.injectPayload(payloadBytes, { base, fixWord2: fix });
+    log("Nạp " + n + " byte vào 0x" + base.toString(16).toUpperCase() +
+        ", SP=0x" + base.toString(16).toUpperCase() + ", PC=0x" + FX580VNX.pivot.toString(16).toUpperCase() +
+        (fix ? " (đã sửa word 0xA121→0xA120)" : "") + " → chain ROP bắt đầu");
+    refreshStats();
+    startRun();
+  } catch (err) {
+    log("Lỗi nạp payload: " + err.message);
+  }
+});
+
+// ---------- Chạy ----------
+$("btnRun").addEventListener("click", startRun);
+$("btnStep").addEventListener("click", () => {
+  if (!session) return;
+  session.step(20000);
+  refreshStats();
+});
+$("btnReset").addEventListener("click", () => {
+  if (!session) return;
+  stopRun();
+  session.reset();
+  session.skipBoot();
+  refreshStats();
+  log("Đã reset máy");
+});
+
+// ---------- Bàn phím ----------
+function buildKeys() {
+  const box = $("keys");
+  box.innerHTML = "";
+  if (!keyMap.length) {
+    box.innerHTML = '<span class="k">Nạp ROM để có bàn phím.</span>';
+    return;
+  }
+  const wanted = ["SHIFT", "ALPHA", "UP", "DOWN", "LEFT", "RIGHT", "EXE", "DEL", "AC", "ON",
+                  "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "×", "+", "−", "MODE", "MENU"];
+  const list = keyMap.filter(k => wanted.includes(k.label));
+  const use = list.length ? list : keyMap.slice(0, 16);
+  for (const k of use) {
+    const b = document.createElement("button");
+    b.textContent = k.label;
+    const down = (ev) => { ev.preventDefault(); session && session.press(k.ki, k.ko); };
+    const up = (ev) => { ev.preventDefault(); session && session.release(); };
+    b.addEventListener("pointerdown", down);
+    b.addEventListener("pointerup", up);
+    b.addEventListener("pointerleave", up);
+    b.addEventListener("pointercancel", up);
+    box.appendChild(b);
+  }
+}
+
+// Khoi tao WASM som de bao loi som neu thieu file
+initEmu().then(() => log("Emulator WASM sẵn sàng (casio-emu-rs)."))
+          .catch(err => log("Không khởi tạo được WASM: " + err.message));
+
+drawLcd(new Uint8Array(192 * 64));
+updateButtons();
+</script>
+</body>
+</html>

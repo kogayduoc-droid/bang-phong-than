@@ -1,6 +1,17 @@
 // Service worker — cho phep dung offline va "Them vao MH chinh" tren iPhone.
-const CACHE = "casio-lab-v1";
-const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-512.png"];
+const CACHE = "casio-lab-v2";
+const ASSETS = [
+  "./",
+  "./index.html",
+  "./play.html",
+  "./manifest.webmanifest",
+  "./icon-512.png",
+  "./emu/runner.js",
+  "./emu/pkg/casio_emu_web.js",
+  "./emu/pkg/casio_emu_web_bg.wasm",
+  "./sample/flappy.hex",
+  "./sample/flappy-launcher.hex",
+];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(
