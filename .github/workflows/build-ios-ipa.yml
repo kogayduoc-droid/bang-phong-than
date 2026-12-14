@@ -1,0 +1,128 @@
+name: build-ios-ipa
+
+# Đóng gói CASIO EMU (WKWebView nhúng lab/) thành file .ipa.
+#
+# Chạy trên runner macOS có Xcode. Không cần file .xcodeproj: ios/build-ipa.sh
+# biên dịch ios/app/App.swift bằng `swiftc -sdk iphoneos`, ghép Payload/CasioEmu.app
+# rồi zip thành ios/dist/CasioEmu.ipa.
+#
+# Kết quả:
+#   - artifact `CasioEmu-ipa` trên GitHub Actions (tải trong tab Actions)
+#   - và (khi chạy từ nhánh arena) một GitHub Release tag `ipa-latest` kèm file
+#     CasioEmu.ipa để tải trực tiếp bằng iPhone (link stable).
+#
+# Ký:
+#   - Mặc định: ký ad-hoc -> IPA "unsigned". Cài bằng Sideloadly / AltStore /
+#     Apple Configurator (app sẽ được ký lại bằng Apple ID của bạn).
+#   - Muốn ký bằng hồ sơ thật: đặt 4 secret repo:
+#       IOS_CERT_P12            (base64 file .p12)
+#       IOS_CERT_PASSWORD       (mật khẩu .p12)
+#       IOS_PROVISION_PROFILE   (base64 file .mobileprovision)
+#       IOS_BUNDLE_ID           (vd com.kogayduoc.casioemu — phải khớp hồ sơ)
+#     tuỳ chọn: IOS_TEAM_ID, IOS_SIGN_IDENTITY
+#
+# GIẤY PHÉP: app nhúng casio-emu-rs (GPL-3.0-or-later) => phát hành theo GPL-3.0.
+# KHÔNG kèm ROM CASIO: người dùng tự nạp rom.bin trong app.
+
+permissions:
+  contents: write
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit_ipa:
+        description: "Commit luôn file .ipa vào ios/dist (để sandbox đọc được qua git)"
+        type: boolean
+        default: false
+  push:
+    paths:
+      - ".github/workflows/build-ios-ipa.yml"
+      - "ios/**"
+      - "lab/play.html"
+      - "lab/index.html"
+      - "lab/emu/runner.js"
+      - "lab/emu/pkg/**"
+      - "lab/sample/**"
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Xcode / toolchain info
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+          swiftc --version
+          sw_vers
+
+      - name: Build IPA
+        env:
+          IOS_CERT_P12: ${{ secrets.IOS_CERT_P12 }}
+          IOS_CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
+          IOS_PROVISION_PROFILE: ${{ secrets.IOS_PROVISION_PROFILE }}
+          IOS_BUNDLE_ID: ${{ secrets.IOS_BUNDLE_ID }}
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          IOS_SIGN_IDENTITY: ${{ secrets.IOS_SIGN_IDENTITY }}
+          IOS_APP_VERSION: "1.0"
+          IOS_BUILD_NUMBER: ${{ github.run_number }}
+        run: bash ios/build-ipa.sh
+
+      - name: Verify IPA structure
+        run: |
+          set -e
+          IPA=ios/dist/CasioEmu.ipa
+          test -f "$IPA" || { echo "THIEU $IPA"; exit 1; }
+          unzip -l "$IPA" | grep -q 'Payload/CasioEmu.app/CasioEmu$' || { echo "THIEU binary"; exit 1; }
+          unzip -l "$IPA" | grep -q 'Payload/CasioEmu.app/web/play.html' || { echo "THIEU web/play.html"; exit 1; }
+          unzip -l "$IPA" | grep -q 'Payload/CasioEmu.app/web/emu/pkg/casio_emu_web_bg.wasm' || { echo "THIEU wasm"; exit 1; }
+          unzip -l "$IPA" | grep -q 'Payload/CasioEmu.app/Info.plist' || { echo "THIEU Info.plist"; exit 1; }
+          echo "IPA OK"
+          ls -lh "$IPA"
+          cat ios/dist/VERSION.txt
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CasioEmu-ipa
+          path: |
+            ios/dist/CasioEmu.ipa
+            ios/dist/VERSION.txt
+          if-no-files-found: error
+
+      - name: Publish release (tải trực tiếp trên iPhone)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          TAG="ipa-latest"
+          NOTES="$(cat ios/dist/VERSION.txt)
+
+          Tải CasioEmu.ipa rồi cài bằng Sideloadly / AltStore (IPA ký ad-hoc hoặc ký bằng secret của bạn).
+          App KHÔNG kèm ROM: mở app -> Nạp rom.bin (bản dump của bạn)."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" ios/dist/CasioEmu.ipa ios/dist/VERSION.txt --clobber
+            gh release edit "$TAG" --notes "$NOTES" --title "CASIO EMU IPA (latest)"
+          else
+            gh release create "$TAG" ios/dist/CasioEmu.ipa ios/dist/VERSION.txt \
+              --title "CASIO EMU IPA (latest)" --notes "$NOTES"
+          fi
+
+      - name: Commit IPA vao repo (tuỳ chọn)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.commit_ipa }}
+        run: |
+          set -e
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -f ios/dist/CasioEmu.ipa ios/dist/VERSION.txt
+          if git diff --cached --quiet; then
+            echo "khong co thay doi"
+          else
+            git commit -m "build(ipa): CasioEmu.ipa $(date -u +%Y-%m-%d) [skip ci]"
+          fi
+          git pull --rebase --autostash origin "$GITHUB_REF_NAME" || true
+          git push origin "HEAD:$GITHUB_REF_NAME"
