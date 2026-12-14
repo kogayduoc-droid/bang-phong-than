@@ -69,6 +69,10 @@
 
 <main>
 <div class="wrap">
+  <div id="bootErr" class="card" style="border-color:#7f1d1d;background:#3f1d1d;display:none">
+    <b style="color:#f87171">Không tải được module JS.</b>
+    <div class="note">Thiếu <code>./emu/runner.js</code> hoặc <code>./emu/pkg/*</code>? Hãy mở qua http(s):// hoặc bản IPA.</div>
+  </div>
 
   <div class="card">
     <h2>1 · ROM của bạn</h2>
@@ -132,6 +136,28 @@
 
 <script type="module">
 import { createEmu, parseHex, PHASE, FX580VNX, keys as loadKeys, initEmu } from "./emu/runner.js";
+
+// Payload Flappy nhung san (cung noi dung lab/sample/flappy.hex) — khong phu
+// thuoc fetch() de chay duoc ca trong WKWebView (custom scheme casio://).
+const SAMPLE_HEX = "D0 08 33 30 60 8C 30 30 21 A1 30 30 19 20 0A 0A 46 98 30 30 F2 D9 00 D8 34 7B 31 30 08 01 D8 EC CC 3D 32 30 34 7B 31 30 03 00 1E DA D0 08 33 30 5C A0 30 30 9A 3B 31 30 70 61 31 30 30 AC 32 30 0C EC 31 30 BE D7 96 C6 31 30 4C 09 31 30 21 11 32 30 21 11 32 30 02 F2 32 30 64 60 31 30 96 C6 31 30 46 A2 30 30 C6 D7 D4 F0 32 30 C8 D7 92 7E 32 30 DE 5F 31 30 40 00 8A 9E 30 30 02 F2 32 30 64 60 31 30 D4 F0 32 30 03 EA 21 A1 30 30 00 00 00 00 46 98 30 30 D4 E3 00 00 21 A1 30 30 00 00 00 00 46 98 30 30 D4 E3 00 00 7D EB 32 30 98 D9 21 C1 31 30 30 07 32 30 08 DA FC D7 74 19 31 30 5C 04 32 30 54 D7 FE 01 04 EA 48 D7 BA B2 D2 9A 30 30 D0 08 33 30 DA 7B 31 30 03 00 C9 EC 05 00 00 00 66 3B 31 30 70 61 31 30 D8 4B 31 30 5A A7 31 30 7D EB 32 30 C6 D1 21 C1 31 30 30 07 32 30 06 DA 70 D8 74 19 31 30 4A B3 31 30 70 61 31 30 21 A1 30 30 26 D8 38 D3 21 79 31 30 38 D3 00 00 8C DC 31 30 D0 08 33 30 02 F2 32 30 DA 77 31 30 B8 00 D6 4B 31 30 A5 9C 30 30 6C D8 5A D9 72 1F 32 30 4A B3 31 30 70 61 31 30 74 82 31 30 30 AC 32 30 21 11 32 30 CA A6 31 30 21 C1 31 30 30 07 32 30 06 DA B0 D8 74 19 31 30 21 A1 30 30 1A D3 42 D3 2D 65 31 30 1A D3 DE EC 7E 78 32 30 D0 08 33 30 24 B3 31 30 77 A8 31 30 DE 5F 31 30 12 00 C2 92 31 30 00 00 30 07 32 30 06 DA 30 D9 74 19 31 30 A2 94 32 30 EC E9 D6 4B 31 30 A2 94 32 30 20 00 8A 9E 30 30 A8 1B 32 30 DE 5F 31 30 16 00 C2 92 31 30 00 00 30 07 32 30 08 DA 30 D9 74 19 31 30 34 7B 31 30 EC E9 19 20 D8 39 31 30 78 89 31 30 00 D2 E8 9D 30 30 DE 3D 32 30 0A EC 31 30 38 36 78 30 B8 3A E6 D9 D0 EC 88 A5 31 30 74 1F 32 30 A6 A8 30 30 B5 EA 7D EB 32 30 00 00 21 C1 31 30 30 07 32 30 08 DA 5A D9 74 19 31 30 5C 04 32 30 02 D8 40 02 B2 EA F6 D7 BA B2 12 9D 30 30 6A D9 EA F5 32 30 7A 6E 31 30 30 30 B4 EC 0C EC 31 30 0C DA 21 9C 30 30 D0 08 33 30 0C FA 32 30 D4 F0 32 30 00 00 4A C6 31 30 87 53 31 30 74 1F 32 30 46 EC D4 F0 32 30 EC E9 74 89 31 30 00 00 A0 9C 30 30 E8 E9 BA EA 54 E2 30 30 4A EC 30 AC 32 30 0C EC 31 30 1A DA 21 9C 30 30 8C 84 32 30 30 07 32 30 06 DA 00 D9 74 19 31 30 54 E2 30 30 4E EC 68 9B 30 30 30 07 32 30 06 DA E6 D9 74 19 31 30 80 F7 32 30 00 00 78 5C 31 30 82 D1 38 77 32 30 3F 00 40 80 44 80 46 C0 C0 80 80 80 80 80 80 80 7F 00 12 00 44 07 40 07 44 07 30 30 98 D9 80 04 92 D9 00 F9 00 00 98 D9 FD 00 36 00 00 00 38 36 78 30 B8 3A 00 00 53 63 6F 72 65 3A 30 00";
+
+// Doc file wasm bang XMLHttpRequest -> ArrayBuffer (wkwebview custom scheme co
+// the khong ho tro fetch, XHR thi co; tren web binh thuong van chay).
+function loadWasmBinary(url) {
+  return new Promise((resolve, reject) => {
+    try {
+      const xhr = new XMLHttpRequest();
+      xhr.open("GET", url, true);
+      xhr.responseType = "arraybuffer";
+      xhr.onload = () => {
+        if (xhr.status === 200 || (xhr.status === 0 && xhr.response)) resolve(new Uint8Array(xhr.response));
+        else reject(new Error("HTTP " + xhr.status + " " + url));
+      };
+      xhr.onerror = () => reject(new Error("khong doc duoc " + url));
+      xhr.send();
+    } catch (e) { reject(e); }
+  });
+}
 
 const $ = (id) => document.getElementById(id);
 const logEl = $("log");
@@ -261,8 +287,7 @@ $("payloadFile").addEventListener("change", async (e) => {
 });
 
 $("btnSample").addEventListener("click", async () => {
-  const res = await fetch("./sample/flappy.hex");
-  payloadBytes = parseHex(await res.text());
+  payloadBytes = parseHex(SAMPLE_HEX);
   log("Đã nạp payload mẫu Flappy " + payloadBytes.length + " byte");
   updateButtons();
 });
@@ -324,12 +349,38 @@ function buildKeys() {
   }
 }
 
-// Khoi tao WASM som de bao loi som neu thieu file
-initEmu().then(() => log("Emulator WASM sẵn sàng (casio-emu-rs)."))
-          .catch(err => log("Không khởi tạo được WASM: " + err.message));
+// Khoi tao WASM som de bao loi som neu thieu file.
+// Uu tien: doc .wasm bang XHR (on dinh trong WKWebView custom scheme),
+// neu loi thi de init() tu fetch (tren web binh thuong).
+async function bootWasm() {
+  try {
+    const bytes = await loadWasmBinary("./emu/pkg/casio_emu_web_bg.wasm");
+    await initEmu({ wasm: bytes });
+  } catch (e) {
+    log("XHR wasm lỗi (" + e.message + ") → thử fetch…");
+    await initEmu();
+  }
+  log("Emulator WASM sẵn sàng (casio-emu-rs).");
+  // Kiem tra module script da chay: bat co de banner loi khong hien.
+  window.__casioReady = true;
+  const b = document.getElementById("bootErr");
+  if (b) b.style.display = "none";
+  updateButtons();
+}
+bootWasm().catch(err => log("Không khởi tạo được WASM: " + err.message));
 
 drawLcd(new Uint8Array(192 * 64));
 updateButtons();
+
+setTimeout(() => {
+  if (!window.__casioReady && /^https?:$/.test(location.protocol)) {
+    // tren web binh thuong: neu runner.js/WASM khong tai duoc thi bao ro
+    if (!document.getElementById("log").textContent.includes("WASM")) {
+      const b = document.getElementById("bootErr");
+      if (b) b.style.display = "block";
+    }
+  }
+}, 3000);
 </script>
 </body>
 </html>
