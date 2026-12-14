@@ -50,9 +50,25 @@
   .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px;font-size:12px}
   .stats b{display:block;color:var(--acc);font-size:12px}
   @media(max-width:520px){ .stats{grid-template-columns:repeat(2,minmax(0,1fr))} }
-  #keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-  #keys button{padding:14px 4px;font-size:12px;border-radius:10px;background:var(--panel2);color:var(--txt);border:1px solid var(--line);font:inherit}
-  #keys button:active{background:var(--acc);color:#082f49}
+
+  /* Ban phim fx-580VN X: luoi 43x28 o theo key_table_json (x0..x1, y0..y1) */
+  #keys{
+    display:grid;grid-template-columns:repeat(43,minmax(0,1fr));grid-template-rows:repeat(28,minmax(0,1fr));
+    gap:2px;width:100%;aspect-ratio:43 / 30;background:#0b1220;
+    border:1px solid var(--line);border-radius:10px;padding:4px;
+    touch-action:none;user-select:none;-webkit-user-select:none;
+  }
+  #keys button{
+    min-width:0;min-height:0;padding:0;border-radius:4px;
+    background:var(--panel2);color:var(--txt);border:1px solid var(--line);
+    font:inherit;font-size:clamp(7px,1.55vw,12px);line-height:1;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+    touch-action:none;
+  }
+  #keys button.on{background:var(--acc);color:#082f49;border-color:var(--acc)}
+  #keys button.key-on{background:#3f2d1d;color:var(--warn);border-color:#7c5a1d}
+  #keys button.held{outline:2px solid var(--ok)}
+
   #log{background:#0b1220;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px;
        max-height:150px;overflow:auto;white-space:pre-wrap;margin:0}
   .note{font-size:12px;color:var(--dim);margin:6px 0 0}
@@ -78,7 +94,6 @@
     <h2>1 · ROM của bạn</h2>
     <div class="row">
       <label class="btn primary">📂 Nạp rom.bin<input type="file" id="romFile" accept=".bin,.rom,application/octet-stream" hidden></label>
-      <button class="btn" id="btnBoot" disabled>⏻ Boot firmware</button>
       <span class="k" id="romInfo">Không có ROM trong app. Bạn tự nạp bản dump của máy bạn.</span>
     </div>
     <p class="note">App <b>không kèm ROM</b> (ROM là firmware có bản quyền của CASIO). Đây là cách sử dụng hợp lệ:
@@ -90,18 +105,12 @@
     <div class="row">
       <label class="btn">📄 Nạp .hex / .bin<input type="file" id="payloadFile" accept=".hex,.bin,.txt" hidden></label>
       <button class="btn" id="btnSample">Nạp mẫu Flappy</button>
-      <label class="k"><input type="checkbox" id="fixWord2" checked> sửa word lỗi 0xA121→0xA120</label>
+      <button class="btn primary" id="btnLaunch" disabled>⚡ Chạy game</button>
     </div>
-    <div class="row" style="margin-top:8px">
-      <span class="k">Địa chỉ chạy (hex)</span>
-      <select id="baseSel">
-        <option value="0xD730" selected>0xD730 (chỗ launcher chung copy payload tới)</option>
-        <option value="0xE9E0">0xE9E0 (địa chỉ nạp trong PDF)</option>
-      </select>
-      <button class="btn primary" id="btnInject" disabled>⚡ Nạp &amp; kích hoạt chain</button>
-    </div>
-    <p class="note">Payload là <b>ROP chain</b> — chuỗi địa chỉ gọi gadget trong ROM, nên <b>cần ROM thật</b> mới chạy.
-      Không có ROM thì app vẫn nạp/sửa/xem được payload.</p>
+    <p class="note">Bấm <b>Chạy game</b>: app tự ghi payload vào <code>0xE9E0</code>, ghi launcher vào
+      <code>0xD180</code> (vùng nhập lệnh PRGM), bấm giữ phím <b>=</b> để firmware chạy launcher
+      (launcher copy payload sang <code>0xD730</code> rồi nhảy vào). Sau đó vòng lặp game tự chạy —
+      bấm <b>▲</b> trên bàn phím để chim bay lên. Cần ROM thật (payload là chuỗi gadget trong ROM).</p>
   </div>
 
   <div class="card">
@@ -122,8 +131,9 @@
 
   <div class="card">
     <h2>4 · Bàn phím</h2>
-    <div id="keys"></div>
-    <p class="note">Bấm giữ để gửi phím xuống emulator (nạp ROM xong sẽ có đủ phím của fx-580VN X).</p>
+    <div id="keys"><span class="k">Nạp ROM để có bàn phím.</span></div>
+    <p class="note">Bấm giữ phím để gửi xuống emulator. Bàn phím lấy đủ 50 phím từ bảng phím của model
+      (sắp theo đúng vị trí máy). Trên máy tính có thể dùng phím mũi tên, Enter (=), số…</p>
   </div>
 
   <div class="card">
@@ -197,14 +207,13 @@ function refreshStats() {
   $("stPc").textContent = "0x" + st.addr.toString(16).toUpperCase().padStart(5, "0");
   $("stSp").textContent = "0x" + st.sp.toString(16).toUpperCase().padStart(4, "0");
   $("stCyc").textContent = Math.round(st.cycles).toLocaleString("vi-VN");
-  $("stPhase").textContent = st.phase;
+  $("stPhase").textContent = st.phase + (st.launched ? " · D139=" + st.d139 : "");
   drawLcd(session.render());
 }
 
 function updateButtons() {
   const hasRom = !!session;
-  $("btnBoot").disabled = !hasRom || running;
-  $("btnInject").disabled = !hasRom || !payloadBytes || running;
+  $("btnLaunch").disabled = !hasRom || !payloadBytes || running;
   $("btnRun").disabled = !hasRom || running;
   $("btnStep").disabled = !hasRom || running;
   $("btnReset").disabled = !hasRom || running;
@@ -216,7 +225,7 @@ function frame() {
   const phase = session.step(12000);
   refreshStats();
   if (phase === PHASE.STALLED) {
-    log("CPU dừng (chờ phím hoặc gặp lệnh lạ) — PC=0x" + session.status().pc.toString(16).toUpperCase());
+    log("CPU dừng (gặp lệnh lạ) — PC=0x" + session.status().pc.toString(16).toUpperCase());
     running = false;
     updateButtons();
     return;
@@ -252,27 +261,19 @@ $("romFile").addEventListener("change", async (e) => {
 
 async function bootWithRom(bytes) {
   stopRun();
+  keyMap = await loadKeys();
+  buildKeys();
   session = await createEmu(bytes, "fx580vnx");
+  session.skipBoot();
   setTag("modeltag", session.modelName());
   $("romInfo").innerHTML = '<span class="file-ok">ROM ' + bytes.length.toLocaleString("vi-VN") + ' byte ✓</span>';
   log("Đã nạp ROM (" + bytes.length + " byte), model " + session.modelName() +
       ", RAM 0x" + session.emu.ram_base().toString(16).toUpperCase() + "–0x" +
-      (session.emu.ram_base() + session.emu.ram_size() - 1).toString(16).toUpperCase());
-  // Nap bang phim theo model
-  keyMap = await loadKeys();
-  buildKeys();
-  session.skipBoot();
+      (session.emu.ram_base() + session.emu.ram_size() - 1).toString(16).toUpperCase() +
+      (session.oddPcFixed ? " · core đã vá mask PC lẻ" : " · core cũ: mask PC lẻ từng bước (chậm hơn)"));
   refreshStats();
   updateButtons();
 }
-
-$("btnBoot").addEventListener("click", () => {
-  if (!session) return;
-  log("Boot firmware (2.000.000 bước)…");
-  session.boot(2000000, 200000);
-  refreshStats();
-  log("Boot xong — PC=0x" + session.status().addr.toString(16).toUpperCase());
-});
 
 // ---------- Payload ----------
 $("payloadFile").addEventListener("change", async (e) => {
@@ -292,19 +293,18 @@ $("btnSample").addEventListener("click", async () => {
   updateButtons();
 });
 
-$("btnInject").addEventListener("click", () => {
+$("btnLaunch").addEventListener("click", () => {
   if (!session || !payloadBytes) return;
   try {
-    const base = parseInt($("baseSel").value, 16);
-    const fix = $("fixWord2").checked;
-    const n = session.injectPayload(payloadBytes, { base, fixWord2: fix });
-    log("Nạp " + n + " byte vào 0x" + base.toString(16).toUpperCase() +
-        ", SP=0x" + base.toString(16).toUpperCase() + ", PC=0x" + FX580VNX.pivot.toString(16).toUpperCase() +
-        (fix ? " (đã sửa word 0xA121→0xA120)" : "") + " → chain ROP bắt đầu");
+    log("Đang boot firmware + chạy launcher (giữ phím =)…");
+    const res = session.launch(payloadBytes);
+    log(res.launched
+      ? "Launcher đã chạy: payload copy 0xE9E0 → 0xD730, D139=1. Game bắt đầu (vòng ~50k bước). Bấm ▲ để bay!"
+      : "Launcher KHÔNG chạy (D139 vẫn 0 sau " + res.steps + " bước). Kiểm tra ROM đúng fx-580VN X CY-298A?");
     refreshStats();
-    startRun();
+    if (res.launched) startRun();
   } catch (err) {
-    log("Lỗi nạp payload: " + err.message);
+    log("Lỗi chạy payload: " + err.message);
   }
 });
 
@@ -325,6 +325,26 @@ $("btnReset").addEventListener("click", () => {
 });
 
 // ---------- Bàn phím ----------
+// Nhan phim = press; nha = release. KHONG release khi pointer tro ra ngoai
+// (truoc day pointerleave lam nhac phim bi cat giua chung, game khong nhan).
+// Nha som hon 120ms thi giu them den 120ms de firmware kip quet ma tran phim.
+const MIN_HOLD_MS = 120;
+let activeKey = null;
+let activeDownAt = 0;
+let releaseTimer = 0;
+
+function keyPress(k) {
+  if (!session) return;
+  if (k.label === "ON") { session.reset(); session.skipBoot(); refreshStats(); log("Phím ON — reset máy"); return; }
+  if (!k.ki && !k.ko) return;
+  session.press(k.ki, k.ko);
+}
+
+function keyRelease() {
+  if (!session) return;
+  session.release();
+}
+
 function buildKeys() {
   const box = $("keys");
   box.innerHTML = "";
@@ -332,22 +352,73 @@ function buildKeys() {
     box.innerHTML = '<span class="k">Nạp ROM để có bàn phím.</span>';
     return;
   }
-  const wanted = ["SHIFT", "ALPHA", "UP", "DOWN", "LEFT", "RIGHT", "EXE", "DEL", "AC", "ON",
-                  "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "×", "+", "−", "MODE", "MENU"];
-  const list = keyMap.filter(k => wanted.includes(k.label));
-  const use = list.length ? list : keyMap.slice(0, 16);
-  for (const k of use) {
+  for (const k of keyMap) {
     const b = document.createElement("button");
+    b.type = "button";
     b.textContent = k.label;
-    const down = (ev) => { ev.preventDefault(); session && session.press(k.ki, k.ko); };
-    const up = (ev) => { ev.preventDefault(); session && session.release(); };
+    b.dataset.label = k.label;
+    b.style.gridColumn = (k.x0 + 1) + " / " + (k.x1 + 1);
+    b.style.gridRow = (k.y0 + 1) + " / " + (k.y1 + 1);
+    if (k.label === "ON") b.classList.add("key-on");
+    if (k.label === "=") b.classList.add("on");
+    const down = (ev) => {
+      ev.preventDefault();
+      if (activeKey) return;
+      activeKey = k;
+      activeDownAt = Date.now();
+      if (releaseTimer) { clearTimeout(releaseTimer); releaseTimer = 0; }
+      b.classList.add("held");
+      if (b.setPointerCapture) { try { b.setPointerCapture(ev.pointerId); } catch (_) {} }
+      keyPress(k);
+    };
+    const up = (ev) => {
+      if (ev) ev.preventDefault();
+      if (!activeKey || activeKey !== k) return;
+      activeKey = null;
+      b.classList.remove("held");
+      const wait = Math.max(0, MIN_HOLD_MS - (Date.now() - activeDownAt));
+      if (releaseTimer) clearTimeout(releaseTimer);
+      releaseTimer = setTimeout(() => { releaseTimer = 0; keyRelease(); }, wait);
+    };
     b.addEventListener("pointerdown", down);
     b.addEventListener("pointerup", up);
-    b.addEventListener("pointerleave", up);
     b.addEventListener("pointercancel", up);
+    b.addEventListener("lostpointercapture", up);
+    b.addEventListener("contextmenu", (ev) => ev.preventDefault());
     box.appendChild(b);
   }
 }
+
+window.addEventListener("blur", () => {
+  if (activeKey) { activeKey = null; keyRelease(); }
+});
+
+// Ban phim vat ly (desktop)
+const PC_KEYS = {
+  ArrowUp: "UP", ArrowDown: "DOWN", ArrowLeft: "LEFT", ArrowRight: "RIGHT",
+  Enter: "=", "=": "=", Escape: "AC", Backspace: "DEL", Delete: "DEL",
+  "+": "+", "-": "-", "*": "X", "/": "/", ".": ".",
+};
+function pcKey(ev) {
+  const lbl = PC_KEYS[ev.key] || (/^[0-9]$/.test(ev.key) ? ev.key : null);
+  return lbl ? keyMap.find((k) => k.label === lbl) : null;
+}
+window.addEventListener("keydown", (ev) => {
+  const k = pcKey(ev);
+  if (!k || ev.repeat) return;
+  ev.preventDefault();
+  keyPress(k);
+  const b = document.querySelector('#keys button[data-label="' + k.label + '"]');
+  if (b) b.classList.add("held");
+});
+window.addEventListener("keyup", (ev) => {
+  const k = pcKey(ev);
+  if (!k) return;
+  ev.preventDefault();
+  keyRelease();
+  const b = document.querySelector('#keys button[data-label="' + k.label + '"]');
+  if (b) b.classList.remove("held");
+});
 
 // Khoi tao WASM som de bao loi som neu thieu file.
 // Uu tien: doc .wasm bang XHR (on dinh trong WKWebView custom scheme),
@@ -361,7 +432,6 @@ async function bootWasm() {
     await initEmu();
   }
   log("Emulator WASM sẵn sàng (casio-emu-rs).");
-  // Kiem tra module script da chay: bat co de banner loi khong hien.
   window.__casioReady = true;
   const b = document.getElementById("bootErr");
   if (b) b.style.display = "none";
@@ -374,7 +444,6 @@ updateButtons();
 
 setTimeout(() => {
   if (!window.__casioReady && /^https?:$/.test(location.protocol)) {
-    // tren web binh thuong: neu runner.js/WASM khong tai duoc thi bao ro
     if (!document.getElementById("log").textContent.includes("WASM")) {
       const b = document.getElementById("bootErr");
       if (b) b.style.display = "block";

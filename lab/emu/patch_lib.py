@@ -7,9 +7,16 @@ Fork goc chi cho nap ROM qua `new(rom)`; no khong co cach nao de:
   - dat PC/CSR                  (can de nhay vao payload)
   - doc lai RAM                 (can de verify patch)
 
-Script nay chen cac ham vao `impl Emulator`, khong sua loi CPU cua emulator:
-  peek, poke, poke_block, ram_base, ram_size, load_ram,
-  set_pc, get_pc, set_sp, get_sp, peek_data, poke_data
+Script nay lam 2 viec:
+  1. Chen API ghi RAM / dat PC vao `impl Emulator` (web/src/lib.rs):
+       peek, poke, poke_block, ram_base, ram_size, load_ram,
+       set_pc, get_pc, set_sp, get_sp, peek_data, poke_data
+  2. Sua `Cpu::fetch` (src/cpu.rs) cho giong phan cung / CasioEmuX:
+       nX-U8/100 bo qua bit 0 cua PC khi fetch lenh (`if (reg_pc & 1) reg_pc &= ~1`).
+     Payload ROP goi dia chi le kieu 0xA121 (setlr_pc/printline...) va dua vao
+     viec phan cung tu mask thanh 0xA120; core goc khong mask nen doc nua lenh
+     -> lenh la -> dung hinh (treo o 0xA147). Sua o day de `emu.step(n)` chay
+     dung luon, khong phai mask PC tung buoc tu JS.
 
 Dung:
   python3 lab/emu/patch_lib.py /path/to/casio-emu-rs/web/src/lib.rs
@@ -104,12 +111,52 @@ METHODS = '''    /// Doc 1 byte tu vung RAM cua board (giong `data[addr]` cua Ca
             .write_data((addr >> 16) as u8, (addr & 0xFFFF) as u16, 1, value as u64);
     }
 
+    /// Core nay da duoc patch mask bit 0 cua PC khi fetch chua (src/cpu.rs).
+    /// runner.js do ham nay de biet co phai mask PC tung buoc tu JS khong.
+    pub fn has_odd_pc_mask(&self) -> bool {
+        true
+    }
+
 '''
 
 ANCHORS = [
     "    pub fn cycles(&self) -> f64 {",
     "    pub fn pc(&self) -> u16 {",
 ]
+
+# --- src/cpu.rs: mask odd PC on instruction fetch (giong CasioEmuX CPU::Fetch) ---
+OLD_FETCH = """    pub fn fetch(&mut self, bus: &mut dyn Bus) -> u16 {
+        let word = bus.read_code(self.regs.csr, self.regs.pc, 2) as u16;
+        self.regs.pc = self.regs.pc.wrapping_add(2);
+        word
+    }"""
+
+NEW_FETCH = """    pub fn fetch(&mut self, bus: &mut dyn Bus) -> u16 {
+        // nX-U8/100 bo qua bit 0 cua PC khi doc lenh (CasioEmuX CPU::Fetch:
+        // `if (reg_pc.raw & 1) reg_pc.raw &= ~1;`). Payload ROP goi cac dia chi
+        // le nhu 0xA121 va tru vao phan cung tu mask -> 0xA120; thieu dong nay
+        // core doc lech nua lenh, gap opcode la va dung hinh.
+        self.regs.pc &= !1;
+        let word = bus.read_code(self.regs.csr, self.regs.pc, 2) as u16;
+        self.regs.pc = self.regs.pc.wrapping_add(2);
+        word
+    }"""
+
+
+def patch_cpu(cpu_rs: Path) -> int:
+    if not cpu_rs.exists():
+        print(f"KHONG thay {cpu_rs}")
+        return 1
+    src = cpu_rs.read_text(encoding="utf-8")
+    if "self.regs.pc &= !1;" in src:
+        print(f"da patch odd-PC roi — bo qua ({cpu_rs})")
+        return 0
+    if OLD_FETCH not in src:
+        print(f"KHONG khop Cpu::fetch trong {cpu_rs} (nguon da doi?)")
+        return 1
+    cpu_rs.write_text(src.replace(OLD_FETCH, NEW_FETCH, 1), encoding="utf-8")
+    print(f"da patch odd-PC mask (Cpu::fetch) trong {cpu_rs}")
+    return 0
 
 
 def main() -> int:
@@ -123,8 +170,14 @@ def main() -> int:
 
     src = path.read_text(encoding="utf-8")
 
+    # 0. patch src/cpu.rs (odd PC) — lib.rs nam o <repo>/web/src/lib.rs
+    cpu_rs = path.resolve().parents[2] / "src" / "cpu.rs"
+    rc = patch_cpu(cpu_rs)
+    if rc != 0:
+        return rc
+
     if "fn poke(" in src:
-        print("da patch roi — bo qua")
+        print("da patch impl Emulator roi — bo qua")
         return 0
 
     anchor = next((a for a in ANCHORS if a in src), None)
@@ -146,7 +199,7 @@ def main() -> int:
     path.write_text(src, encoding="utf-8")
 
     print(f"da patch {path}")
-    print("  them: peek, poke, poke_block, ram_base, ram_size, load_ram, set_pc, get_pc, set_sp, get_sp, peek_data, poke_data")
+    print("  them: peek, poke, poke_block, ram_base, ram_size, load_ram, set_pc, get_pc, set_sp, get_sp, peek_data, poke_data, has_odd_pc_mask")
     return 0
 
 

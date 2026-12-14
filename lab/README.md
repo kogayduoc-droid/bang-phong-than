@@ -27,31 +27,49 @@ một engine với bản desktop** (casio-emu-rs biên dịch sang WebAssembly).
 ## Chạy game RAM trên `play.html`
 
 Payload Flappy trong PDF là một **ROP chain** — chuỗi 4-byte `[addr_lo, addr_hi,
-0x30|seg, 0x30]` gọi các **gadget có sẵn trong ROM firmware**. Vì vậy nó cần ROM
+seg, 00]` gọi các **gadget có sẵn trong ROM firmware**. Vì vậy nó cần ROM
 mới chạy được (xem *Giới hạn* bên dưới).
 
 1. **ROM của bạn**: bấm *Nạp rom.bin* → chọn bản dump fx-580VN X (CY-298A, 256 KB)
-2. *Boot firmware* → máy lên menu như thật
-3. **Payload**: *Nạp mẫu Flappy* (hoặc file `.hex`/`.bin` khác)
-4. *Nạp & kích hoạt chain* → app ghi payload vào RAM, đặt `SP` = đầu chain,
-   `PC` = gadget `pop pc` (`0x20D64`), rồi chạy từng khối 12k bước mỗi frame
-5. Dùng **bàn phím trên màn hình** (lấy từ bảng phím của model) để bấm
+2. **Payload**: *Nạp mẫu Flappy* (hoặc file `.hex`/`.bin` khác — tối đa 1022 byte)
+3. *Chạy game* → app tự làm đúng các bước như trên máy thật:
+   - boot firmware (2.000.000 bước, tới menu `0x9F7A`);
+   - ghi payload vào `0xE9E0` (bản backup) và launcher vào `0xD180` (vùng nhập
+     lệnh PRGM);
+   - bấm và giữ phím **=** (EXE): firmware thực thi launcher, launcher copy
+     payload từ `0xE9E0` → `0xD730` (0x3FE byte) rồi nhảy vào `0xD730`;
+   - chờ tới khi `0xD139` thành 1 (buffer hiển thị F800 được chọn) và payload đã
+     nằm ở `0xD730`;
+   - sau đó vòng lặp game tự chạy: mỗi vòng ~50.000 bước (vẽ + đọc phím + tự copy
+     lại chính nó mỗi vòng nên chain không bị phá).
+4. Dùng **bàn phím trên màn hình** (đủ 50 phím, đúng vị trí lưới 43×28 của máy)
+   hoặc bàn phím máy tính (mũi tên, Enter, số…). Trong game: bấm **▲** để chim
+   bay lên.
 
 ### Kỹ thuật đã làm rõ trong quá trình port
 
 - Payload **không phải mã máy chạy trực tiếp**: `setlr_pc` → `buffer_clear` →
   `smallprint` → `render.ddd4`… là các *gadget call*, CPU `pop pc` nhảy dọc chain.
-- Launcher chung của cộng đồng (`0xD180`) **copy payload từ `0xE9E0` sang `0xD730`**
-  rồi mới nhảy vào → các con trỏ nội bộ trong chain (`0xD7xx`, `0xD9xx`) tính
-  theo base `0xD730`. Đó là lý do `play.html` mặc định nạp vào `0xD730`.
-- `render()` của casio-emu-rs chỉ vẽ khi `SCREEN_MODE` (`0xF031`) = 5 (dot
-  matrix) → app đặt sẵn giá trị này khi nạp payload.
-- **Lệch phiên bản ROM**: với bản CY-298A (emulator), word thứ 3 của payload
-  (`0xA121`) rơi vào giữa lệnh ở `0x210F7` (opcode `0xFF80` không có trong bảng
-  lệnh nX-U16) → CPU dừng. Chain chạy đúng qua `setlr_pc` (0x308D0) →
-  `buffer_clear` (0x8C60, 192 vòng) rồi mới tới đó. Checkbox *"sửa word lỗi
-  0xA121→0xA120"* cho chain đi tiếp (vào `render_bitmap`, `render`…). Nếu payload
-  gốc gõ đúng cho phiên bản ROM khác của bạn, hãy bỏ tick.
+- Launcher PDF (`0xD180`, 76 byte) đã chứa toàn bộ mẹo khởi động cộng đồng:
+  trigger `FD 20 30 30` → `setlr` / `setsfr` → copy `0xE9E0` → `0xD730` → nhảy
+  vào `0xD730`. Các con trỏ nội bộ trong chain (`0xD7xx`, `0xD9xx`) tính theo
+  base `0xD730`.
+- **`0xD139` là thanh ghi chọn buffer hiển thị**: `0` → `0xE3D4`, `≠0` → `0xF800`.
+  Renderer của emulator đọc `0xF800`, nên game chỉ hiện trên màn hình khi
+  payload (hoặc launcher) đã đặt `0xD139 ≠ 0`. Khi chạy qua launcher thật thì
+  payload tự đặt — không cần poke tay.
+- `render()` của casio-emu-rs chỉ vẽ khi `SCREEN_MODE` (`0xF031`) `& 7 == 5`; sau
+  `setsfr` của launcher nó là `0x15` (15 & 7 = 5) nên đạt.
+- **Mask PC lẻ** (đã vá trong `lab/emu/patch_lib.py` → `src/cpu.rs` `Cpu::fetch`):
+  phần cứng nX-U8/100 bỏ bit 0 của PC khi đọc lệnh (`if (reg_pc & 1) reg_pc &= ~1`,
+  giống `CasioEmuX CPU::Fetch`). Payload gọi các địa chỉ lẻ kiểu `0xA121` và dựa
+  vào việc mask thành `0xA120`. Core gốc của casio-emu-rs không mask nên đọc lệch
+  nửa lệnh → gặp opcode lạ tại `0xA147` → CPU đứng hình. `runner.js` dò
+  `emu.has_odd_pc_mask()` (hoặc thử fetch tại `0x9F7B`); nếu core chưa build lại
+  thì nó tự mask PC từng bước từ JS (chậm hơn nhưng vẫn chạy đúng).
+- Phím **=** phải giữ ~vài trăm bước sau khi ghi vào `0xD180`: nhả sớm hơn thì
+  firmware chưa kịp thực thi, launcher không chạy (D139 vẫn 0). `runner.launch()`
+  giữ 800 bước rồi chờ tiếp.
 
 ### API WASM đã thêm (patch `lab/emu/patch_lib.py`)
 
@@ -64,6 +82,7 @@ emu.peek_data(addr)      emu.poke_data(addr, v)   // toàn data space (RAM+SFR)
 emu.set_pc(addr)         emu.get_pc() -> [csr,lo,hi]
 emu.set_sp(addr)         emu.get_sp()
 emu.ram_base()           emu.ram_size()            emu.load_ram(bytes)
+emu.has_odd_pc_mask()    // true: core đã vá mask PC lẻ khi fetch
 ```
 
 Cùng các API gốc: `step(n)`, `press(ki,ko)`, `release()`, `render()`, `reset()`,
@@ -82,18 +101,22 @@ Cùng các API gốc: `step(n)`, `press(ki,ko)`, `release()`, `render()`, `reset
 
 ```bash
 node lab/selftest.js                               # 22 test (lab: hex, disasm, sprite…)
-node lab/emu/runner.test.mjs                       # 6 test không cần ROM
-CASIO_ROM=/duong/dan/rom.bin node lab/emu/runner.test.mjs   # +10 test với ROM thật
+node lab/emu/runner.test.mjs                       # 11 test không cần ROM
+CASIO_ROM=/duong/dan/rom.bin node lab/emu/runner.test.mjs   # 23 test với ROM thật
 ```
 
 ## Giới hạn (nói thẳng)
 
 - **Cần ROM** để chạy payload: payload là ROP chain gọi hàm trong ROM. App **không
   kèm ROM** — bạn tự nạp bản dump của máy bạn.
-- Chain Flappy trong PDF có **word 2 (`0xA121`) không khớp** bản ROM CY-298A dùng
-  để test trong sandbox này (opcode lạ `0xFF80` tại `0x210F7`). Đã kiểm chứng
-  phần đầu chain chạy đúng (`setlr_pc` → `buffer_clear` 192 vòng). Có checkbox
-  sửa để đi tiếp; cần payload/ROM đúng cặp phiên bản mới ra tới màn hình game.
+- **Chỉ chạy đúng với ROM fx-580VN X CY-298A** (bản dùng để test: gadget `pop pc`
+  = `0x20D64`, `render.ddd4` = `0x947E`, `getkey` = `0x2F5EA`…). ROM phiên bản
+  khác sẽ lệch địa chỉ gadget → không chạy.
+- Payload tối đa **1022 byte** (0x3FE) vì launcher PDF copy cố định 0x3FE byte.
+- Emulator WASM chạy ~3–4 ms cho 12.000 bước (≈ 0,3–0,4× tốc độ máy thật);
+  mỗi vòng game Flappy ~50.000 bước ≈ 15 ms, tức ~2–3 vòng/giây trong trình duyệt.
+- Nếu `lab/emu/pkg/` chưa được build lại sau khi vá mask PC lẻ thì runner tự mask
+  PC trong JS (vẫn đúng, chỉ chậm hơn ~10×).
 - Không có màn hình hiển thị nào trong sandbox này (không Xcode, không trình duyệt
   headless) → phần UI/Canvas được kiểm tra cú pháp + test logic bằng Node, chưa
   bấm tay trên Safari thật.
