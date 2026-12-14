@@ -25,6 +25,16 @@ export class Emulator {
         return ret;
     }
     /**
+     * Doc CSR + PC hien tai, tra [csr, pc_lo, pc_hi].
+     * @returns {Uint8Array}
+     */
+    get_pc() {
+        const ret = wasm.emulator_get_pc(this.__wbg_ptr);
+        var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v1;
+    }
+    /**
      * Height of the active model's LCD in dots.
      * @returns {number}
      */
@@ -38,6 +48,17 @@ export class Emulator {
      */
     lcd_width() {
         const ret = wasm.emulator_lcd_width(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * Nap anh RAM (giong tham so `ram=` cua CasioEmuX).
+     * @param {Uint8Array | number[]} data
+     * @returns {number}
+     */
+    load_ram(data) {
+        const ptr0 = passArray8ToWasm0(data, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.emulator_load_ram(this.__wbg_ptr, ptr0, len0);
         return ret >>> 0;
     }
     /**
@@ -112,6 +133,39 @@ export class Emulator {
         return ret;
     }
     /**
+     * Doc 1 byte tu vung RAM cua board (giong `data[addr]` cua CasioEmuX).
+     * Ngoai vung RAM tra 0 — du de verify payload da nap dung.
+     * @param {number} addr
+     * @returns {number}
+     */
+    peek(addr) {
+        const ret = wasm.emulator_peek(this.__wbg_ptr, addr);
+        return ret;
+    }
+    /**
+     * Ghi 1 byte (giong `data[addr] = v` trong Lua cua CasioEmuX).
+     * @param {number} addr
+     * @param {number} value
+     * @returns {boolean}
+     */
+    poke(addr, value) {
+        const ret = wasm.emulator_poke(this.__wbg_ptr, addr, value);
+        return ret !== 0;
+    }
+    /**
+     * Ghi ca khoi byte vao RAM (nap payload). Tra so byte ghi duoc.
+     * @param {number} addr
+     * @param {Uint8Array | number[]} data
+     * @returns {number}
+     */
+    poke_block(addr, data) {
+        const val2 = +addr;
+        const ptr0 = passArray8ToWasm0(data, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.emulator_poke_block(this.__wbg_ptr, val2, ptr0, len0);
+        return ret >>> 0;
+    }
+    /**
      * @param {number} ki
      * @param {number} ko
      */
@@ -124,6 +178,22 @@ export class Emulator {
     psw() {
         const ret = wasm.emulator_psw(this.__wbg_ptr);
         return ret;
+    }
+    /**
+     * Base cua vung RAM board hien tai (ClassWiz = 0xD000).
+     * @returns {number}
+     */
+    ram_base() {
+        const ret = wasm.emulator_ram_base(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * Kich thuoc vung RAM board hien tai (ClassWiz = 0x2000).
+     * @returns {number}
+     */
+    ram_size() {
+        const ret = wasm.emulator_ram_size(this.__wbg_ptr);
+        return ret >>> 0;
     }
     release() {
         wasm.emulator_release(this.__wbg_ptr);
@@ -140,6 +210,13 @@ export class Emulator {
     }
     reset() {
         wasm.emulator_reset(this.__wbg_ptr);
+    }
+    /**
+     * Dat dia chi chay: CSR = segment (byte cao), PC = offset.
+     * @param {number} addr
+     */
+    set_pc(addr) {
+        wasm.emulator_set_pc(this.__wbg_ptr, addr);
     }
     /**
      * @param {number} count
