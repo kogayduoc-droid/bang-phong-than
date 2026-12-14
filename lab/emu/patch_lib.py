@@ -7,7 +7,9 @@ Fork goc chi cho nap ROM qua `new(rom)`; no khong co cach nao de:
   - dat PC/CSR                  (can de nhay vao payload)
   - doc lai RAM                 (can de verify patch)
 
-Script nay chen 7 ham vao `impl Emulator`, khong sua loi CPU cua emulator.
+Script nay chen cac ham vao `impl Emulator`, khong sua loi CPU cua emulator:
+  peek, poke, poke_block, ram_base, ram_size, load_ram,
+  set_pc, get_pc, set_sp, get_sp, peek_data, poke_data
 
 Dung:
   python3 lab/emu/patch_lib.py /path/to/casio-emu-rs/web/src/lib.rs
@@ -77,6 +79,31 @@ METHODS = '''    /// Doc 1 byte tu vung RAM cua board (giong `data[addr]` cua Ca
         vec![self.cpu.regs.csr, (pc & 0xFF) as u8, (pc >> 8) as u8]
     }
 
+    /// Dat con tro stack (SP = dia chi trong data space).
+    /// ROP chain nam tren stack: SP = dau chain, PC = gadget `pop pc`
+    /// (fx-580VN X: 0x20D64) thi gadget dau tien trong chain duoc goi.
+    pub fn set_sp(&mut self, addr: u32) {
+        self.cpu.regs.sp = (addr & 0xFFFF) as u16;
+    }
+
+    /// Doc SP hien tai.
+    pub fn get_sp(&self) -> u16 {
+        self.cpu.regs.sp
+    }
+
+    /// Doc 1 byte tu data space day du (RAM, SFR, ROM) — de debug trang thai
+    /// man hinh (SCREEN_MODE o 0xF0xx) va cac thanh ghi ngoai vi.
+    pub fn peek_data(&mut self, addr: u32) -> u8 {
+        self.machine
+            .read_data((addr >> 16) as u8, (addr & 0xFFFF) as u16, 1) as u8
+    }
+
+    /// Ghi 1 byte vao data space day du (RAM/SFR), khong chi vung RAM.
+    pub fn poke_data(&mut self, addr: u32, value: u8) {
+        self.machine
+            .write_data((addr >> 16) as u8, (addr & 0xFFFF) as u16, 1, value as u64);
+    }
+
 '''
 
 ANCHORS = [
@@ -119,7 +146,7 @@ def main() -> int:
     path.write_text(src, encoding="utf-8")
 
     print(f"da patch {path}")
-    print("  them: peek, poke, poke_block, ram_base, ram_size, load_ram, set_pc, get_pc")
+    print("  them: peek, poke, poke_block, ram_base, ram_size, load_ram, set_pc, get_pc, set_sp, get_sp, peek_data, poke_data")
     return 0
 
 
