@@ -1,0 +1,70 @@
+name: build-casio-wasm
+
+# Build loi nX-U8/100 emulator (Rust) thanh WebAssembly, de nhung vao app iOS/PWA.
+#
+# Vi sao can: ban build san (casio-emu-web.zip) nam tren host
+# release-assets.githubusercontent.com — sandbox cua agent bi chan host do,
+# nen khong the tai ve. GitHub Actions thi co mang day du => build tai day.
+#
+# Sau khi chay xong: tai artifact "casio-emu-web" o tab Actions,
+# giai nen vao lab/emu/pkg/ (gom casio_emu_web.js + casio_emu_web_bg.wasm).
+#
+# GIUY PHEP: casio-emu-rs la GPL-3.0-or-later. Dua no vao app cua ban
+# nghia la app do phai phat hanh theo GPL-3.0. Dung ca nhan thi khong van de.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/build-casio-wasm.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lay source emulator (fork moi nhat, ho tro WebAssembly)
+        run: git clone --depth 1 https://github.com/devilAPI/casio-emu-rs.git emu
+
+      - name: Cai Rust + target wasm32
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin
+            ~/.cargo/registry
+            emu/target
+          key: ${{ runner.os }}-casio-wasm-${{ hashFiles('emu/Cargo.lock') }}
+
+      # wasm-bindgen-cli phai TRUNG phien ban voi dependency trong web/Cargo.toml
+      # (web/Cargo.toml ghim wasm-bindgen = "=0.2.130").
+      - name: Cai wasm-bindgen-cli 0.2.130
+        run: |
+          if ! command -v wasm-bindgen >/dev/null || ! wasm-bindgen --version | grep -q 0.2.130; then
+            cargo install wasm-bindgen-cli --version 0.2.130 --locked
+          fi
+
+      - name: Build WASM
+        run: |
+          cd emu
+          cargo build -p casio-emu-web --target wasm32-unknown-unknown --release
+          wasm-bindgen --target web --out-dir web/www/pkg \
+            target/wasm32-unknown-unknown/release/casio_emu_web.wasm
+          ls -l web/www/pkg
+
+      - name: Kiem tra file sinh ra
+        run: |
+          cd emu
+          test -f web/www/pkg/casio_emu_web.js || { echo "THIEU casio_emu_web.js"; exit 1; }
+          test -f web/www/pkg/casio_emu_web_bg.wasm || { echo "THIEU file .wasm"; exit 1; }
+          du -h web/www/pkg/*
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: casio-emu-web
+          path: emu/web/www
+          if-no-files-found: error
