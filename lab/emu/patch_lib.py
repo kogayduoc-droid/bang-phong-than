@@ -15,14 +15,15 @@ Dung:
 import sys
 from pathlib import Path
 
-METHODS = '''    /// Doc 1 byte tu khong gian dia chi 24-bit (giong `data[addr]` cua CasioEmuX).
+METHODS = '''    /// Doc 1 byte tu vung RAM cua board (giong `data[addr]` cua CasioEmuX).
+    /// Ngoai vung RAM tra 0 — du de verify payload da nap dung.
     pub fn peek(&self, addr: u32) -> u8 {
         let base = self.machine.ram_base();
         let size = self.machine.ram_size();
         if addr >= base && (addr as usize) < base as usize + size {
             return self.machine.ram[(addr - base) as usize];
         }
-        self.machine.read_data((addr >> 16) as u8, (addr & 0xFFFF) as u16).unwrap_or(0)
+        0
     }
 
     /// Ghi 1 byte (giong `data[addr] = v` trong Lua cua CasioEmuX).
@@ -33,7 +34,9 @@ METHODS = '''    /// Doc 1 byte tu khong gian dia chi 24-bit (giong `data[addr]`
             self.machine.ram[(addr - base) as usize] = value;
             return true;
         }
-        self.machine.write_data((addr >> 16) as u8, (addr & 0xFFFF) as u16, value)
+        self.machine
+            .write_data((addr >> 16) as u8, (addr & 0xFFFF) as u16, 1, value as u64);
+        true
     }
 
     /// Ghi ca khoi byte vao RAM (nap payload). Tra so byte ghi duoc.
