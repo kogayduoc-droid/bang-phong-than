@@ -1,0 +1,16 @@
+{
+  "name": "CASIO LAB — vọc game RAM fx-580VN X",
+  "short_name": "CASIO LAB",
+  "description": "Xem, sửa, dịch ngược và patch mã máy game RAM của máy tính Casio fx-580VN X. Không cần ROM.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "lang": "vi",
+  "icons": [
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
