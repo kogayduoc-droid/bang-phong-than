@@ -9,12 +9,8 @@ name: build-casio-wasm
 #
 # Ket qua: lab/emu/pkg/casio_emu_web.js + casio_emu_web_bg.wasm
 #
-# PATCHEM BO SUNG: fork goc chi cho nap ROM, khong cho ghi RAM / dat PC.
-# Muon chay duoc "game RAM" (kieu FLAPPY tren fx-580VN X) thi can:
-#   - poke(addr, byte) / peek(addr)      -> sua du lieu trong RAM dang chay
-#   - set_pc(addr) / get_pc()            -> nhay vao payload
-#   - ram_base() / ram_size() / load_ram()
-# Patch duoi day them 5 binding do vao web/src/lib.rs, KHONG sua loi CPU.
+# Phan patch (them poke/peek/set_pc cho game RAM) nam o lab/emu/patch_lib.py
+# — de trong repo thay vi nhung vao YAML cho de doc va de sua.
 #
 # GIUY PHEP: casio-emu-rs la GPL-3.0-or-later. Nhung no vao app cua ban
 # nghia la app do phai phat hanh theo GPL-3.0. Dung ca nhan thi khong van de.
@@ -27,12 +23,13 @@ on:
   push:
     paths:
       - ".github/workflows/build-casio-wasm.yml"
+      - "lab/emu/patch_lib.py"
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repo (de commit pkg/ vao chinh repo nay)
+      - name: Checkout repo
         uses: actions/checkout@v4
         with:
           ref: ${{ github.ref }}
@@ -53,10 +50,9 @@ jobs:
             ~/.cargo/bin
             ~/.cargo/registry
             ~/.cargo/git
-          key: ${{ runner.os }}-wasmbindgen-0.2.130-v2
+          key: ${{ runner.os }}-wasmbindgen-0.2.130-v3
           restore-keys: ${{ runner.os }}-wasmbindgen-0.2.130-
 
-      # wasm-bindgen-cli phai TRUNG phien ban voi dependency trong web/Cargo.toml
       - name: Cai wasm-bindgen-cli 0.2.130
         run: |
           if ! command -v wasm-bindgen >/dev/null || ! wasm-bindgen --version | grep -q 0.2.130; then
@@ -65,79 +61,17 @@ jobs:
           wasm-bindgen --version
 
       - name: Patch API ghi RAM + dat PC (cho game RAM)
-        working-directory: ${{ runner.temp }}/emu
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("web/src/lib.rs")
-          s = p.read_text()
-
-          if "fn poke" in s:
-              print("da patch roi, bo qua")
-              raise SystemExit(0)
-
-          # Chen truoc dong cuoi cua impl Emulator (truoc "}\n\n/// JSON array")
-          marker = "    pub fn cycles(&self) -> f64 {"
-          assert marker in s, "khong tim thay moc de chen"
-
-          extra = '''    /// Doc 1 byte tu khong gian dia chi 24-bit (giong `data[addr]` cua CasioEmuX).
-    pub fn peek(&self, addr: u32) -> u8 {
-        let seg = (addr >> 16) as u8;
-        let off = (addr & 0xFFFF) as u16;
-        // RAM: co the nam trong cua so battery-backed RAM cua board
-        if addr >= self.machine.ram_base() && (addr as usize) < self.machine.ram_base() as usize + self.machine.ram_size() {
-            return self.machine.ram[(addr - self.machine.ram_base()) as usize];
-        }
-        match self.machine.read_data(seg, off) {
-            Some(v) => v,
-            None => 0,
-        }
-    }
-
-    /// Ghi 1 byte (giong `data[addr] = v` trong Lua cua CasioEmuX). Tra false neu khong ghi duoc.
-    pub fn poke(&mut self, addr: u32, value: u8) -> bool {
-        if addr >= self.machine.ram_base() && (addr as usize) < self.machine.ram_base() as usize + self.machine.ram_size() {
-            self.machine.ram[(addr - self.machine.ram_base()) as usize] = value;
-            return true;
-        }
-        self.machine.write_data((addr >> 16) as u8, (addr & 0xFFFF) as u16, value)
-    }
-
-    /// Ghi ca khoi byte vao RAM (dung de nap payload game). Tra so byte da ghi.
-    pub fn poke_block(&mut self, addr: u32, data: &[u8]) -> usize {
-        let mut n = 0usize;
-        for (i, b) in data.iter().enumerate() {
-            if self.poke(addr + i as u32, *b) { n += 1; }
-        }
-        n
-    }
-
-    /// Base/size cua vung RAM board hien tai (ClassWiz = 0xD000 / 0x2000).
-    pub fn ram_base(&self) -> u32 { self.machine.ram_base() }
-    pub fn ram_size(&self) -> usize { self.machine.ram_size() }
-
-    /// Nap anh RAM (giong tham so `ram=` cua CasioEmuX).
-    pub fn load_ram(&mut self, data: &[u8]) -> usize { self.machine.load_ram(data) }
-
-    /// Dat dia chi chay: CSR = segment (byte cao), PC = offset.
-    pub fn set_pc(&mut self, addr: u32) {
-        self.cpu.regs.csr = (addr >> 16) as u8;
-        self.cpu.regs.pc = (addr & 0xFFFF) as u16;
-    }
-
-'''
-          s = s.replace(marker, extra + marker)
-          p.write_text(s)
-          print("da patch web/src/lib.rs")
-          PY
+        run: python3 "$GITHUB_WORKSPACE/lab/emu/patch_lib.py" "$RUNNER_TEMP/emu/web/src/lib.rs"
 
       - name: Kiem tra signature can thiet trong machine/cpu
         working-directory: ${{ runner.temp }}/emu
         run: |
-          echo "--- read_data / write_data trong machine.rs ---"
-          grep -nE 'pub fn (read_data|write_data)' src/machine.rs || echo "!! KHONG CO — can doi cach"
-          echo "--- csr trong Regs ---"
-          grep -nE 'pub (csr|pc): ' src/cpu.rs || echo "!! KHONG CO csr"
+          echo "--- read_data / write_data ---"
+          grep -nE 'pub fn (read_data|write_data)' src/machine.rs || echo "CANH BAO: khong thay"
+          echo "--- csr / pc trong Regs ---"
+          grep -nE 'pub (csr|pc): ' src/cpu.rs || echo "CANH BAO: khong thay csr"
+          echo "--- ham da patch ---"
+          grep -cE 'pub fn (peek|poke|poke_block|load_ram|set_pc|get_pc)' web/src/lib.rs
 
       - name: Build WASM
         working-directory: ${{ runner.temp }}/emu
@@ -152,7 +86,7 @@ jobs:
         run: |
           test -f web/www/pkg/casio_emu_web.js      || { echo "THIEU casio_emu_web.js"; exit 1; }
           test -f web/www/pkg/casio_emu_web_bg.wasm || { echo "THIEU file .wasm"; exit 1; }
-          grep -c poke web/www/pkg/casio_emu_web.js || true
+          echo "so lan xuat hien 'poke' trong JS: $(grep -c poke web/www/pkg/casio_emu_web.js || true)"
           du -h web/www/pkg/*
 
       - name: Upload artifact
@@ -173,7 +107,7 @@ jobs:
             echo "commit  : $(git -C "$RUNNER_TEMP/emu" rev-parse HEAD)"
             echo "built   : $(date -u +%Y-%m-%dT%H:%M:%SZ)"
             echo "license : GPL-3.0-or-later"
-            echo "patch   : them poke/peek/poke_block/set_pc/ram_base/ram_size/load_ram"
+            echo "patch   : poke/peek/poke_block/set_pc/get_pc/ram_base/ram_size/load_ram"
             echo "files   : $(ls lab/emu/pkg | tr '\n' ' ')"
           } > lab/emu/pkg/VERSION.txt
 
