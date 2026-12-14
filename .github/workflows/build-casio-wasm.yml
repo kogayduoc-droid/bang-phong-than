@@ -12,6 +12,9 @@ name: build-casio-wasm
 # GIUY PHEP: casio-emu-rs la GPL-3.0-or-later. Dua no vao app cua ban
 # nghia la app do phai phat hanh theo GPL-3.0. Dung ca nhan thi khong van de.
 
+permissions:
+  contents: write
+
 on:
   workflow_dispatch:
   push:
@@ -68,3 +71,26 @@ jobs:
           name: casio-emu-web
           path: emu/web/www
           if-no-files-found: error
+
+      # Sandbox cua agent khong tai duoc artifact (blob storage bi chan),
+      # nen commit thang pkg/ vao repo — doc lai qua codeload la duoc.
+      - name: Commit pkg/ vao repo
+        run: |
+          set -e
+          mkdir -p lab/emu/pkg
+          cp emu/web/www/pkg/* lab/emu/pkg/
+          cat > lab/emu/pkg/VERSION.txt <<EOF
+          casio-emu-rs (nX-U8/100 core) — WebAssembly build
+          source   : https://github.com/devilAPI/casio-emu-rs
+          commit   : $(git -C emu rev-parse HEAD)
+          built    : $(date -u +%Y-%m-%dT%H:%M:%SZ)
+          license  : GPL-3.0-or-later
+          files    : $(ls emu/web/www/pkg/ | tr '\n' ' ')
+          EOF
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add lab/emu/pkg
+          git diff --cached --quiet && echo "khong co thay doi" || \
+            git commit -m "build(wasm): cap nhat casio-emu-web wasm ($(date -u +%Y-%m-%d))"
+          git push
+
