@@ -121,7 +121,12 @@ final class EmuViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     override var preferredStatusBarStyle: UIStatusBarStyle { .darkContent }
 
     // WKWebView khong tu mo hop thoai chon file: phai tu lam.
+    // SDK moi (iOS 18.4+) danh dau WKOpenPanelParameters la 18.4+, nen phai co
+    // @available de build duoc voi deployment target 15.0. Availability chi la
+    // kiem tra luc bien dich: selector van duoc dang ky va WKWebView van goi
+    // phuong thuc nay tren iOS cu.
     // Khong co phan nay thi bam "Nạp rom.bin" trong app iOS se khong lam gi.
+    @available(iOS 18.4, *)
     func webView(_ webView: WKWebView,
                  runOpenPanelWith parameters: WKOpenPanelParameters,
                  initiatedByFrame frame: WKFrameInfo,
