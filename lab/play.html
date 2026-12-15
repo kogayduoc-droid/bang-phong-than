@@ -589,10 +589,11 @@ function buildKeys(keys) {
       (lgd ? '<span class="lg">' + lgd + "</span>" : "") +
       '<span class="cap">' + (f.face || "") + "</span>";
 
-    attach(el, k);
+    const item = { id, ki: k.ki, ko: k.ko, el, face: f };
+    attach(el, item);
     box.appendChild(el);
-    keyList.push({ id, ki: k.ki, ko: k.ko, el, face: f });
-    keyByCoord.set(id, keyList[keyList.length - 1]);
+    keyList.push(item);
+    keyByCoord.set(id, item);
   }
 
   // khối điều hướng kim cương (nằm dưới 4 phím mũi tên)
