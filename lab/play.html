@@ -383,6 +383,7 @@
         </label>
       </div>
       <p class="dr-note" id="romInfo">App <b>không kèm ROM</b>. Bạn nạp bản dump fx-580VN X (CY-298A, 256 KB) của chính mình.</p>
+      <div class="dr-row" style="margin-top:8px"><button class="btn" id="btnForget">🗑 Xoá ROM đã lưu</button></div>
     </div>
 
     <div class="dr-sec">
@@ -684,6 +685,40 @@ function updateStats() {
   $("stModel").textContent = session.modelName().replace("Casio ", "");
 }
 
+/* ---------------- nhớ ROM giữa các lần mở (IndexedDB) ---------------- */
+const ROMDB = (() => {
+  let dbp = null;
+  function open() {
+    if (!dbp) dbp = new Promise((res, rej) => {
+      const r = indexedDB.open("casio-fx580", 1);
+      r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains("rom")) r.result.createObjectStore("rom"); };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    return dbp;
+  }
+  const done = (tx) => new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); });
+  return {
+    async save(buf) {
+      try { const db = await open(); const tx = db.transaction("rom", "readwrite"); tx.objectStore("rom").put(buf, "last"); await done(tx); }
+      catch (e) { /* WKWebView custom scheme có thể chặn IndexedDB */ }
+    },
+    async load() {
+      try {
+        const db = await open();
+        const db2 = await new Promise((res, rej) => {
+          const q = db.transaction("rom", "readonly").objectStore("rom").get("last");
+          q.onsuccess = () => res(q.result || null); q.onerror = () => rej(q.error);
+        });
+        return db2 ? new Uint8Array(db2) : null;
+      } catch (e) { return null; }
+    },
+    async clear() {
+      try { const db = await open(); const tx = db.transaction("rom", "readwrite"); tx.objectStore("rom").delete("last"); await done(tx); } catch (e) {}
+    },
+  };
+})();
+
 /* ---------------- khởi động máy ---------------- */
 function stripMacBinary(bytes) {
   // Header MacBinary 128 byte: byte0=0, độ dài data fork ở offset 83..86
@@ -719,6 +754,7 @@ async function bootWithRom(raw) {
     updateGameInfo();
     startLoop();
     updateStats();
+    ROMDB.save(raw);
   } catch (err) {
     $("stModel").textContent = "lỗi";
     log("Lỗi ROM: " + err.message);
@@ -850,6 +886,11 @@ $("btnPause").addEventListener("click", () => {
   updateStats();
 });
 $("btnPower").addEventListener("click", powerCycle);
+$("btnForget").addEventListener("click", async () => {
+  await ROMDB.clear();
+  log("Đã xoá ROM đã lưu trên máy này.");
+  $("romInfo").innerHTML = "Đã xoá ROM đã lưu. Nạp lại rom.bin khi cần.";
+});
 $("contrast").addEventListener("input", (e) => {
   contrast = +e.target.value;
   if (session) drawLcd(session.render());
@@ -943,7 +984,13 @@ if (window.ResizeObserver) new ResizeObserver(measure).observe($("calc"));
 drawLcd(new Uint8Array(LW * LH));
 $("stModel").textContent = "chưa nạp ROM";
 
-bootWasm().catch((err) => {
+bootWasm().then(async () => {
+  const saved = await ROMDB.load();
+  if (saved && saved.length >= 0x10000) {
+    log("Tự nạp lại ROM đã lưu (" + saved.length.toLocaleString("vi-VN") + " byte)…");
+    await bootWithRom(saved);
+  }
+}).catch((err) => {
   log("Không khởi tạo được WASM: " + err.message);
   setHint('<span style="color:#b91c1c">Không tải được emulator — mở qua http(s):// hoặc bản IPA</span>');
 });

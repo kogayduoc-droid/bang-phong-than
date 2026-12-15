@@ -37,6 +37,7 @@ một engine với bản desktop** (casio-emu-rs biên dịch sang WebAssembly).
 - Nạp ROM xong máy **tự chạy liên tục** như máy thật: bấm phím là thấy kết quả trên LCD.
 - Chữ tự co theo bề rộng máy (`measure()` đặt `--w`/`--u`), nên hiển thị đúng trên
   iPhone, iPad và desktop.
+- ROM đã nạp được **nhớ lại** (IndexedDB) cho lần mở sau; có nút *Xoá ROM đã lưu*.
 - File game lớn (bội số 64 KB, ví dụ 256 KB) được nhận diện là **ROM** chứ không phải
   payload RAM và có nút *Nạp file này làm ROM*; header MacBinary 128 byte được tự bỏ.
 
