@@ -153,3 +153,24 @@ node --experimental-vm-modules lab/ui.test.mjs      # 23 test giao diện (50 ph
   app phải theo GPL-3.0.
 - Tài liệu cơ chế ROP: `Kin1009/CWiz`, `luongvantam/VECF-Wiki` (tiếng Việt).
 - Không kèm ROM, không hướng dẫn lấy ROM lậu.
+
+## Trang mặc định của app: `classpad.html` (nhúng nguyên ClassPad)
+
+App iOS giờ mở **`classpad.html`** đầu tiên. Trang này **không tự dựng UI** nữa mà
+nhúng nguyên bản [classpad.anhvlt.io.vn](https://classpad.anhvlt.io.vn/index.html?model=CY298)
+trong một `<iframe>` kín màn hình:
+
+```
+https://classpad.anhvlt.io.vn/index.html?model=CY298
+```
+
+- Nút `☰` ở góc phải dưới (mờ 55%) → mở **bản cài sẵn trong app** (`play.html`),
+  dùng khi không có mạng.
+- Nếu khung nhúng bị chặn / mất mạng, sau 7 giây hiện hai lựa chọn:
+  **Mở toàn màn hình** (điều hướng thẳng sang trang ClassPad) và **Dùng bản cài sẵn**.
+- Trên **mọi trang** (kể cả khi đã điều hướng sang ClassPad) app chèn thêm một nút
+  `☰` nhỏ ở góc phải để quay lại `play.html` — xem `fabScript` trong `ios/app/App.swift`.
+- `manifest.webmanifest` đặt `start_url = ./classpad.html` để bản PWA cũng mở trang này.
+
+`play.html` (bản dựng tay: bàn phím 50 phím, LCD 192×64, nạp ROM, chạy game) vẫn
+được giữ nguyên và vẫn nằm trong bundle.
