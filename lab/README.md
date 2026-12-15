@@ -154,21 +154,29 @@ node --experimental-vm-modules lab/ui.test.mjs      # 23 test giao diện (50 ph
 - Tài liệu cơ chế ROP: `Kin1009/CWiz`, `luongvantam/VECF-Wiki` (tiếng Việt).
 - Không kèm ROM, không hướng dẫn lấy ROM lậu.
 
-## Giao diện = ảnh chụp màn hình (`lab/face.png`)
+## Giao diện = đúng ảnh chụp màn hình (`lab/face.png`)
 
-Theo yêu cầu "bê nguyên UI trong ảnh vào, không chỉnh sửa gì": `lab/play.html`
-**không dựng lại giao diện bằng CSS nữa**. Toàn bộ mặt máy là một tấm ảnh
-`lab/face.png` (828 × 1396 px, cắt từ ảnh chụp màn hình của bạn, chỉ bỏ thanh
-trình duyệt iOS ở trên/dưới; phần máy tính giữ nguyên từng pixel).
+`lab/play.html` **không dựng lại UI bằng CSS**. Mặt máy là một tấm ảnh
+`lab/face.png` (828 × 1396 px, cắt từ ảnh chụp màn hình của bạn; chỉ bỏ thanh
+trình duyệt iOS ở trên/dưới, phần máy tính giữ nguyên từng pixel).
+
+Bố cục: thanh tính năng **trên** (☰ + tên máy) · ảnh máy **căn giữa** · thanh
+tính năng **dưới** (Nạp ROM · Chạy game · ON · Log). Ảnh luôn giữ tỉ lệ
+828 : 1396, không bao giờ bị kéo méo hay cắt.
 
 Trên ảnh chỉ có hai lớp vô hình:
 
-1. **LCD sống** — `canvas#lcd` đặt đúng ô xanh của màn hình trong ảnh:
-   `left:10.8696% top:5.0859% width:78.0193% height:18.5530%` của tấm ảnh.
-   Màu nền LCD của emulator đã đổi thành `#d6e3d6` cho khớp đúng màu xanh trên ảnh.
-2. **Lưới 43 × 28 trong suốt** để bấm phím, khớp từng phím trên ảnh:
-   `left:-0.7077% top:22.5429% width:103.6570% height:76.8840%`,
-   với `u = 19,96 px`, `chiều cao hàng = 38,33 px` (đo trực tiếp trên ảnh, khớp
-   chính xác các phím `7`, `AC`, `Ans`, `=`).
+1. **LCD sống** — `canvas#lcd` đặt đúng ô xanh của màn hình trong ảnh
+   (`left 10.8696% · top 5.0859% · w 78.0193% · h 18.5530%`). Nền LCD của
+   emulator dùng đúng `#d6e3d6` cho khớp màu xanh trên ảnh.
+2. **50 vùng bấm** — bảng `HIT` trong `play.html`: mỗi phím một hình chữ nhật
+   `[left, top, width, height]` tính theo % của tấm ảnh, **đo trực tiếp trên
+   ảnh** bằng cách dò từng nắp phím (18 nắp trắng, 22 nắp đen, DEL/AC xanh),
+   4 phím tròn (khoanh xám) và 4 cánh D-pad.
 
-Đổi ảnh khác chỉ cần thay `lab/face.png` và giữ tỉ lệ 828 × 1396.
+   Lý do phải làm từng phím: UI trong ảnh **không dùng lưới 43 × 28** — hàng
+   phím chức năng có bước 117 px còn hàng phím số có bước 140 px, nên nếu suy
+   ra từ lưới ma trận thì bấm sẽ lệch (đúng lỗi "nút bị lệch" trước đây).
+
+Đổi ảnh khác: thay `lab/face.png` giữ tỉ lệ 828 × 1396 rồi đo lại `HIT`
+(script dò nắp phím nằm trong lịch sử commit).

@@ -14,43 +14,88 @@
 <title>CASIO fx-580VN X — CLASSWIZ</title>
 <style>
   /* ============================================================
-     GIAO DIỆN = ẢNH CHỤP MÀN HÌNH, KHÔNG DỰNG LẠI.
-     `face.png` là đúng khung UI trong ảnh bạn gửi (đã cắt bỏ thanh
-     trình duyệt của iOS, phần máy tính giữ nguyên từng pixel).
-     Trên ảnh chỉ đặt thêm 2 lớp vô hình:
-       1. canvas LCD sống nằm đúng ô xanh của màn hình trong ảnh;
-       2. lưới 43 x 28 trong suốt để bấm phím (khớp đúng từng phím).
+     GIAO DIỆN = ĐÚNG ẢNH CHỤP MÀN HÌNH (lab/face.png), không dựng lại.
+     - Ảnh được căn giữa, giữ đúng tỉ lệ 828:1396 (không kéo méo).
+     - Trên/dưới là hai thanh dành cho tính năng.
+     - Trên ảnh chỉ có 2 lớp vô hình: canvas LCD sống và 50 vùng bấm
+       (toạ độ đo trực tiếp trên ảnh, mỗi phím một hình chữ nhật riêng).
      ============================================================ */
   :root{
     --dw:100vw;
     --bg:#4d4d4d;
-    --fw:828;           /* bề ngang ảnh face.png (px) */
-    --fh:1396;          /* bề cao ảnh face.png (px) */
+    --bar:#3a3b3e;
+    --barh-top:44px;
+    --barh-bot:52px;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;height:100%;background:var(--bg);color-scheme:dark}
+  html,body{margin:0;height:100%;background:#3a3b3e;color-scheme:dark}
   body{
-    background:var(--bg);color:#fff;overflow:hidden;touch-action:manipulation;
+    color:#fff;overflow:hidden;touch-action:manipulation;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   }
+
   .stage{
-    position:relative;width:100%;height:100%;
-    display:flex;justify-content:center;align-items:flex-start;
-    background:var(--bg);
+    position:fixed;inset:0;
+    display:flex;flex-direction:column;
+    background:#3a3b3e;
   }
 
-  /* tấm ảnh = toàn bộ giao diện.
-     (Không dùng class .face ở đây vì bên trong mỗi nắp phím đã có
-      <span class="face"> chứa chữ — đặt tên khác để không đụng nhau.) */
+  /* ---------- hai thanh tính năng ---------- */
+  .bar{
+    flex:0 0 auto;display:flex;align-items:center;gap:8px;
+    background:var(--bar);
+    position:relative;z-index:30;
+  }
+  .bar.top{
+    height:calc(var(--barh-top) + env(safe-area-inset-top));
+    padding:env(safe-area-inset-top) 12px 0;
+    border-bottom:1px solid rgba(255,255,255,.05);
+  }
+  .bar.bottom{
+    height:calc(var(--barh-bot) + env(safe-area-inset-bottom));
+    padding:0 8px env(safe-area-inset-bottom);
+    justify-content:space-between;
+    border-top:1px solid rgba(255,255,255,.05);
+  }
+  .bar-title{
+    font-size:14px;font-weight:700;letter-spacing:.02em;color:#f2f3f5;
+    flex:1 1 auto;text-align:center;
+  }
+  .bar .btn{
+    flex:1 1 0;min-width:0;
+    height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.12);
+    background:rgba(255,255,255,.06);color:#e9ebee;
+    font-size:13px;font-weight:600;letter-spacing:.01em;
+    display:flex;align-items:center;justify-content:center;gap:5px;
+    -webkit-appearance:none;appearance:none;cursor:pointer;
+  }
+  .bar .btn:active{background:rgba(255,255,255,.16)}
+  .bar.bottom .btn{height:36px;flex:1 1 0}
+  .bar.bottom .btn + .btn{margin-left:8px}
+  .bar .spacer{width:34px;flex:0 0 auto}
+
+  /* ---------- vùng đặt máy ---------- */
+  .screenarea{
+    flex:1 1 auto;min-height:0;
+    display:grid;place-items:center;
+    background:#3a3b3e;
+    overflow:hidden;
+  }
+
+  /* ---------- tấm ảnh = toàn bộ giao diện ---------- */
   .device{
     position:relative;
-    width:min(100vw, calc(100dvh * 0.59312));
+    width:min(
+      100vw,
+      calc((100dvh - var(--barh-top) - var(--barh-bot)
+                - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 0.59312)
+    );
     aspect-ratio:828 / 1396;
     background:#4d4d4d url("./face.png") no-repeat center top;
     background-size:100% 100%;
   }
 
-  /* LCD sống: đúng ô xanh trong ảnh (đo bằng pixel trên ảnh gốc) */
+  /* LCD sống: đúng ô xanh trong ảnh */
   .lcdbox{
     position:absolute;
     left:10.8696%; top:5.0859%;
@@ -62,76 +107,50 @@
     background:#d6e3d6;
   }
 
-  /* ---- lưới bấm phím: 43 x 28, trong suốt ---- */
+  /* ---------- 50 vùng bấm: mỗi phím một hình chữ nhật đo trên ảnh ---------- */
   .keys{
-    position:absolute;
-    left:-0.7077%; top:22.5429%;
-    width:103.6570%; height:76.8840%;
-    display:grid;
-    grid-template-columns:repeat(43, minmax(0,1fr));
-    grid-template-rows:repeat(28, minmax(0,1fr));
+    position:absolute;inset:0;
+    display:block;
     touch-action:none;user-select:none;-webkit-user-select:none;
   }
   .key{
-    position:relative;z-index:2;min-width:0;min-height:0;padding:0;margin:0;border:0;background:none;
-    display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;
+    position:absolute;
+    padding:0;margin:0;border:0;background:none;
+    display:flex;align-items:stretch;justify-content:stretch;
     font:inherit;color:inherit;cursor:pointer;touch-action:none;
     -webkit-appearance:none;appearance:none;
   }
   .key:focus{outline:none}
   .key .lg{display:none}
 
-  /* nắp phím vô hình: chỉ hiện một vệt sáng khi đang bấm */
+  /* nắp phím vô hình: chỉ loé sáng khi đang bấm */
   .cap{
-    flex:1 1 auto;min-height:0;width:100%;
-    margin:0 calc(var(--u, 8px) * 0.18);
-    border-radius:calc(var(--u, 8px) * 0.9);
+    flex:1 1 auto;width:100%;height:100%;
+    border-radius:10px;
     background:none;opacity:0;
-    transition:opacity .04s linear;
+    transition:opacity .05s linear;
   }
-  .key.down .cap{opacity:1;background:rgba(255,255,255,.22)}
-  .key.round{align-items:center}
-  .key.round .cap{flex:0 0 auto;width:calc(var(--u,8px)*3.55);height:calc(var(--u,8px)*3.55);margin:0 0 calc(var(--u,8px)*0.22);border-radius:50%}
-
-  /* D-pad: hình đã nằm trong ảnh, chỉ giữ 4 vùng bấm mũi tên */
-  .dpad{
-    grid-column:15 / 30;grid-row:1 / 8;
-    position:relative;display:grid;place-items:center;pointer-events:none;z-index:1;
-  }
-  .dpad .plate,.dpad .hub{display:none}
-  .key.arrow{
-    position:absolute;left:50%;top:50%;
-    width:calc(var(--u,8px)*3.4);height:calc(var(--u,8px)*3.4);
-    justify-content:center;align-items:center;
-    pointer-events:auto;z-index:3;
-  }
-  .key.arrow .cap{width:100%;height:100%;margin:0;border-radius:50%}
-  .key.arrow.up{transform:translate(-50%, calc(-50% - var(--u,8px)*3.4))}
-  .key.arrow.down{transform:translate(-50%, calc(-50% + var(--u,8px)*3.4))}
-  .key.arrow.left{transform:translate(calc(-50% - var(--u,8px)*3.4), -50%)}
-  .key.arrow.right{transform:translate(calc(-50% + var(--u,8px)*3.4), -50%)}
+  .key.down .cap{opacity:1;background:rgba(255,255,255,.24)}
+  .key.round .cap,.key.arrow .cap{border-radius:50%}
+  .key.num .cap,.key.del .cap,.key.ac .cap{border-radius:9px}
 
   .hint{display:none}
 
-  /* ---------------- nút 3 gạch: góc phải dưới, trên nền trống ---------------- */
+  /* nút ☰ trên thanh trên */
   .hamburger{
-    position:fixed;
-    right:calc(10px + env(safe-area-inset-right));
-    bottom:calc(8px + env(safe-area-inset-bottom));
-    width:36px;height:36px;border-radius:50%;
-    border:1px solid rgba(255,255,255,.22);
-    background:rgba(0,0,0,.30);
+    width:34px;height:34px;flex:0 0 auto;border-radius:10px;
+    border:1px solid rgba(255,255,255,.14);
+    background:rgba(255,255,255,.07);
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3.5px;
-    cursor:pointer;z-index:40;opacity:.55;
-    transition:opacity .18s ease, transform .18s ease;
+    cursor:pointer;opacity:.95;
   }
-  .hamburger:active{transform:scale(.94)}
+  .hamburger:active{background:rgba(255,255,255,.2)}
   .hamburger span{display:block;width:15px;height:2px;border-radius:2px;background:#fff}
   .hamburger span:nth-child(2){width:12px}
   .hamburger.pulse{animation:hpulse 2.2s ease-in-out infinite}
   @keyframes hpulse{0%,100%{opacity:.55}50%{opacity:1}}
   @media (prefers-reduced-motion: reduce){ .hamburger.pulse{animation:none} }
-  body.drawer-open .hamburger{opacity:0;pointer-events:none;transform:translateX(-12px)}
+  body.drawer-open .hamburger{opacity:0;pointer-events:none}
 
   /* ---------------- drawer tính năng ---------------- */
   .scrim{
@@ -203,19 +222,33 @@
 </head>
 <body>
 <div class="stage">
-  <div class="device" id="calc">
-    <div class="lcdbox">
-      <canvas id="lcd" width="192" height="64" aria-label="Màn hình LCD 192×64"></canvas>
-    </div>
 
-    <div class="keys" id="keys" role="group" aria-label="Bàn phím fx-580VN X"></div>
+  <header class="bar top">
+    <button class="hamburger" id="btnMenu" aria-label="Mở bảng tính năng" aria-expanded="false" aria-controls="drawer">
+      <span></span><span></span><span></span>
+    </button>
+    <span class="bar-title">fx-580VN X</span>
+    <span class="spacer"></span>
+  </header>
+
+  <div class="screenarea">
+    <div class="device" id="calc">
+      <div class="lcdbox">
+        <canvas id="lcd" width="192" height="64" aria-label="Màn hình LCD 192×64"></canvas>
+      </div>
+      <div class="keys" id="keys" role="group" aria-label="Bàn phím fx-580VN X"></div>
+    </div>
   </div>
 
-  <button class="hamburger" id="btnMenu" aria-label="Mở bảng tính năng" aria-expanded="false" aria-controls="drawer">
-    <span></span><span></span><span></span>
-  </button>
+  <footer class="bar bottom">
+    <button class="btn" id="barRom" type="button">Nạp ROM</button>
+    <button class="btn" id="barGame" type="button">Chạy game</button>
+    <button class="btn" id="barOn" type="button">ON</button>
+    <button class="btn" id="barLog" type="button">Log</button>
+  </footer>
 
-  <p class="hint" id="hint">Bấm <b>☰</b> ở cạnh để nạp ROM và chạy game</p>
+  <p class="hint" id="hint" hidden></p>
+
 </div>
 
 <div class="scrim" id="scrim"></div>
@@ -427,51 +460,100 @@ function legendHTML(f) {
   return parts.join("");
 }
 
+/* Toạ độ 50 vùng bấm — ĐO TRỰC TIẾP TRÊN ẢNH face.png bằng cách dò
+   từng nắp phím (trắng / đen / xanh), 4 phím tròn và 4 cánh D-pad),
+   đơn vị % so với tấm ảnh: [left, top, width, height].
+   Vì ảnh không dùng lưới 43x28 (phím chức năng và phím số có bước khác
+   nhau) nên mỗi phím phải có hình chữ nhật riêng thì bấm mới không lệch. */
+const HIT = {
+  "4,16":[8.937,66.476,14.372,5.731],
+  "11,16":[25.966,66.476,14.130,5.731],
+  "18,16":[42.874,66.476,14.251,5.731],
+  "4,19":[8.937,74.713,14.372,5.731],
+  "11,19":[25.966,74.713,14.130,5.731],
+  "18,19":[42.874,74.713,14.251,5.731],
+  "25,19":[59.541,74.713,14.251,5.731],
+  "32,19":[76.570,74.713,14.130,5.731],
+  "4,22":[8.937,82.951,14.372,5.731],
+  "11,22":[25.966,82.951,14.130,5.731],
+  "18,22":[42.874,82.951,14.251,5.731],
+  "25,22":[59.541,82.951,14.251,5.731],
+  "32,22":[76.570,82.951,14.130,5.731],
+  "4,25":[8.937,91.189,14.372,5.802],
+  "11,25":[25.966,91.189,14.130,5.802],
+  "18,25":[42.874,91.189,14.251,5.802],
+  "25,25":[59.541,91.189,14.251,5.802],
+  "32,25":[76.570,91.189,14.130,5.802],
+  "25,16":[59.420,66.404,14.372,5.802],
+  "32,16":[76.449,66.404,14.372,5.802],
+  "0,4":[8.696,37.751,11.836,4.083],
+  "7,4":[22.826,37.751,11.836,4.083],
+  "29,4":[65.217,37.751,11.715,4.083],
+  "36,4":[79.348,37.751,11.715,4.083],
+  "0,7":[8.696,44.771,11.836,4.083],
+  "7,7":[22.826,44.771,11.836,4.083],
+  "14,7":[36.957,44.771,11.836,4.083],
+  "22,7":[51.087,44.771,11.836,4.083],
+  "29,7":[65.217,44.771,11.715,4.083],
+  "36,7":[79.348,44.771,11.715,4.083],
+  "0,10":[8.696,51.791,11.836,4.155],
+  "7,10":[22.826,51.791,11.836,4.155],
+  "14,10":[36.957,51.791,11.836,4.155],
+  "22,10":[51.087,51.791,11.836,4.155],
+  "29,10":[65.217,51.791,11.715,4.155],
+  "36,10":[79.348,51.791,11.715,4.155],
+  "0,13":[8.696,58.883,11.836,4.083],
+  "7,13":[22.826,58.883,11.836,4.083],
+  "14,13":[36.957,58.883,11.836,4.083],
+  "22,13":[51.087,58.883,11.836,4.083],
+  "29,13":[65.217,58.883,11.715,4.083],
+  "36,13":[79.348,58.883,11.715,4.083],
+  "0,0":[9.783,27.579,8.213,4.871],
+  "7,0":[22.343,27.579,8.213,4.871],
+  "29,0":[69.082,27.579,8.213,4.871],
+  "36,0":[81.763,27.579,8.213,4.871],
+  "18,0":[41.787,27.436,16.184,4.943],
+  "18,4":[41.908,34.599,16.063,4.943],
+  "14,2":[34.541,30.229,8.454,6.590],
+  "25,2":[56.763,30.229,8.454,6.519],
+};
+
 function buildKeys(keys) {
   const box = $("keys");
   box.innerHTML = "";
   keyList = [];
   keyByCoord.clear();
 
-  const arrowNodes = [];
   for (const k of keys) {
     const id = k.x0 + "," + k.y0;
     const f = FACES[id] || { cls: "fn", face: k.label };
-    const isArrow = /arrow/.test(f.cls);
     const el = document.createElement("button");
     el.type = "button";
     el.className = "key " + f.cls;
-    if (isArrow) {
-      // mũi tên không nằm trong lưới: nó thuộc khối kim cương
-      const dir = { "▲": "up", "▼": "down", "◀": "left", "▶": "right" }[f.face] || "up";
-      el.classList.add(dir);
-    } else {
-      el.style.gridColumn = (k.x0 + 1) + " / " + (k.x1 + 2);
-      el.style.gridRow = (k.y0 + 1) + " / " + (k.y1 + 2);
+    // mỗi phím đặt đúng hình chữ nhật đo trên ảnh
+    const h = HIT[id];
+    if (h) {
+      el.style.left = h[0] + "%";
+      el.style.top = h[1] + "%";
+      el.style.width = h[2] + "%";
+      el.style.height = h[3] + "%";
     }
     el.dataset.id = id;
+
     el.setAttribute("aria-label", f.name || (f.face ? f.face.replace(/<[^>]+>/g, "") : k.label));
 
     const lgd = legendHTML(f);
-    const lgdLen = lgd.replace(/<[^>]+>/g, "").length;
-    // .lg luôn có (kể cả rỗng) để mọi nắp phím cao bằng nhau; .face là chữ
-    // trên nắp, đặt trong luồng flex nên không bao giờ bị cắt mất.
+    // .cap chỉ để loé sáng khi bấm; .lg (chữ in phụ) ẩn vì đã có trong ảnh
     el.innerHTML =
-      '<span class="lg' + (lgdLen > 9 ? " tighter" : lgdLen > 6 ? " tight" : "") + '">' + lgd + "</span>" +
+      '<span class="lg">' + lgd + "</span>" +
       '<span class="cap"><span class="face">' + (f.face || "") + "</span></span>";
 
     const item = { id, ki: k.ki, ko: k.ko, el, face: f };
     attach(el, item);
-    if (isArrow) arrowNodes.push(el); else box.appendChild(el);
+    box.appendChild(el);
     keyList.push(item);
     keyByCoord.set(id, item);
   }
-
-  // khối điều hướng kim cương: nền + 4 phím mũi tên nằm trên 4 cánh
-  const dp = document.createElement("div");
-  dp.className = "dpad";
-  for (const a of arrowNodes) dp.appendChild(a);
-  box.appendChild(dp);
 
   $("stKeys").textContent = keys.length + " phím";
 
@@ -767,6 +849,15 @@ function closeDrawer() {
   drawer.setAttribute("aria-hidden", "true");
   $("btnMenu").setAttribute("aria-expanded", "false");
 }
+/* Thanh tính năng dưới: gọi lại đúng các nút đã có trong drawer. */
+(function wireBars() {
+  const on = (id, fn) => { const b = $(id); if (b) b.addEventListener("click", fn); };
+  on("barRom", () => { const f = $("romFile"); if (f) f.click(); });
+  on("barGame", () => { const f = $("btnLaunch"); if (f) f.click(); });
+  on("barOn", () => { if (typeof powerCycle === "function") powerCycle(); });
+  on("barLog", () => openDrawer());
+})();
+
 $("btnMenu").addEventListener("click", () => {
   document.body.classList.contains("drawer-open") ? closeDrawer() : openDrawer();
 });

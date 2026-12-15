@@ -32,7 +32,13 @@ ok(/id="btnLaunch"/.test(html) && /id="btnSample"/.test(html), "chạy game + pa
 ok(/id="contrast"/.test(html), "chỉnh tương phản LCD");
 ok(/href="\.\/debug\.html"/.test(html), "link sang trang kỹ thuật");
 ok(!/localhost|127\.0\.0\.1/.test(html), "không gọi localhost");
-ok(/grid-template-columns:repeat\(43/.test(html) && /grid-template-rows:repeat\(28/.test(html), "lưới phím 43×28");
+const hit = (html.match(/const HIT = \{([\s\S]*?)\n\};/) || [, ""])[1];
+const hitLines = hit.split("\n").filter((l) => /^\s*"\d+,\d+":\[/.test(l));
+ok(hitLines.length === 50, "bảng toạ độ bấm có đủ 50 phím (" + hitLines.length + ")");
+ok(hitLines.every((l) => {
+  const v = JSON.parse(l.trim().replace(/,$/, "").split(":")[1]);
+  return v.length === 4 && v[0] >= 0 && v[1] >= 0 && v[0] + v[2] <= 100.01 && v[1] + v[3] <= 100.01;
+}), "mọi vùng bấm nằm trong khung ảnh");
 ok(/url\("\.\/face\.png"\)/.test(html) && /id="calc"/.test(html),
    "giao diện = ảnh face.png (không dựng lại bằng CSS)");
 ok(existsSync(join(here, "face.png")), "có file lab/face.png");
