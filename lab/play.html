@@ -260,6 +260,12 @@
   .hamburger:active{transform:translateY(-50%) scale(.94)}
   .hamburger span{display:block;width:20px;height:2.5px;border-radius:2px;background:#e9ebee}
   .hamburger span:nth-child(2){width:16px}
+  .hamburger.pulse{animation:hpulse 2.2s ease-in-out infinite}
+  @keyframes hpulse{
+    0%,100%{box-shadow:0 8px 20px rgba(12,16,22,.35), inset 0 1px 0 rgba(255,255,255,.16), 0 0 0 0 rgba(72,168,240,.55)}
+    50%{box-shadow:0 8px 20px rgba(12,16,22,.35), inset 0 1px 0 rgba(255,255,255,.16), 0 0 0 7px rgba(72,168,240,0)}
+  }
+  @media (prefers-reduced-motion: reduce){ .hamburger.pulse{animation:none} }
   body.drawer-open .hamburger{opacity:0;pointer-events:none;transform:translateY(-50%) translateX(-12px)}
 
   /* ---------------- drawer tính năng ---------------- */
@@ -751,6 +757,7 @@ async function bootWithRom(raw) {
     setHint("Máy đã bật — bấm phím như máy thật, hoặc <b>☰</b> để chạy game");
     log("Firmware đã boot: " + session.modelName() + ", ROM " + rom.length + " B.");
 
+    $("btnMenu").classList.remove("pulse");
     updateGameInfo();
     startLoop();
     updateStats();
@@ -983,6 +990,7 @@ if (window.ResizeObserver) new ResizeObserver(measure).observe($("calc"));
 
 drawLcd(new Uint8Array(LW * LH));
 $("stModel").textContent = "chưa nạp ROM";
+$("btnMenu").classList.add("pulse");   // nhấp nháy khi chưa có ROM
 
 bootWasm().then(async () => {
   const saved = await ROMDB.load();
