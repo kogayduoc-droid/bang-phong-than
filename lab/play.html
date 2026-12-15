@@ -14,105 +14,54 @@
 <title>CASIO fx-580VN X — CLASSWIZ</title>
 <style>
   /* ============================================================
-     fx-580VN X — giao diện dựng lại theo máy thật (ảnh tham chiếu)
-     Thân đen vân carbon · viền bạc · LCD xanh nhạt · 50 phím
+     Skin phẳng "ClassPad" — dựng lại đúng giao diện trong ảnh tham chiếu
+     (màu lấy trực tiếp từ ảnh: nền #4d4d4d, nắp #121212, số #ebebeb,
+     DEL/AC #4077ff, D-pad + phím tròn #9a9a9a, LCD #d6e3d6).
+     Bố cục tràn kín màn hình, không viền máy, không lề.
      ============================================================ */
   :root{
-    /* MỘT nguồn sự thật cho kích thước máy. Trước đây có 2 dòng --calcw
-       đá nhau (104px / 88svh) và fit() lại ghi đè lần nữa => trên iPhone
-       máy bị phóng to, tràn mép, cắt mất logo ở trên. Giờ CSS tự lo:
-       vừa bề ngang (chừa 84px cho nút ☰ + lề) và vừa bề cao khả dụng
-       (dvh = chiều cao thật sau khi trừ thanh công cụ của trình duyệt). */
-    --dw:min(calc(100vw - 84px), calc((100vh - 96px) * 0.465), 420px);
-    --dw:min(calc(100vw - 84px), calc((100dvh - 96px) * 0.465), 420px);
-    --calcw:var(--dw);
-    --gold:#c9a24c;      /* chữ vàng = SHIFT */
-    --rose:#bf6172;      /* chữ đỏ  = ALPHA */
-    --sky:#6a9fc6;       /* chữ xanh dương */
-    --ink:#0d0f11;
-    --paper:#f2f4f7;
-    --body1:#26272a;     /* nhựa thân máy (lấy từ ảnh: 59,59,61) */
-    --capfn:linear-gradient(180deg,#3a3b3f 0%,#2f3033 46%,#232427 100%);
-    --capnum:linear-gradient(180deg,#fcfcfd 0%,#eaeaec 58%,#dcdee1 100%);
+    --dw:100vw; --calcw:100vw;
+    --bg:#4d4d4d; --cap:#121212; --capw:#ebebeb; --ink:#121212;
+    --blue:#4077ff; --silver:#9a9a9a; --deep:#333333;
+    --gold:#f2b431; --rose:#ff5f7b; --sky:#4ea3f0; --mint:#63c95d;
+    --lcd:#d6e3d6; --bezel:#141414;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;height:100%}
-  html{background:#eef1f5;color-scheme:light only}
+  html,body{margin:0;height:100%;background:var(--bg);color-scheme:dark}
   body{
-    overflow-x:hidden;
-    background:
-      radial-gradient(120% 80% at 50% 0%, #fbfcfd 0%, #e9edf2 45%, #cdd4dc 100%);
-    color:#0d0f11;
+    background:var(--bg);color:#fff;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-    display:flex;align-items:center;justify-content:center;
-    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-    overflow:auto;              /* không bao giờ cắt mất phím nào */
-    touch-action:manipulation;
+    overflow:hidden;touch-action:manipulation;
   }
-  .stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;width:var(--calcw)}
+  .stage{position:relative;width:100vw;height:100%;display:flex;flex-direction:column}
 
-  /* ---------------- thân máy ---------------- */
+  /* ---------------- khung máy = kín màn hình ---------------- */
   .calc{
-    --w:var(--dw);
-    position:relative;
-    width:var(--dw);
-    aspect-ratio:465 / 1000;
-    border-radius:calc(var(--w) * 0.075) calc(var(--w) * 0.075) calc(var(--w) * 0.055) calc(var(--w) * 0.055);
-    padding:calc(var(--w) * 0.055) calc(var(--w) * 0.046) calc(var(--w) * 0.035);
-    display:flex;flex-direction:column;
-    background:
-      repeating-linear-gradient(45deg, rgba(255,255,255,.045) 0 1px, transparent 1px 3px),
-      repeating-linear-gradient(-45deg, rgba(0,0,0,.45) 0 1px, transparent 1px 3px),
-      linear-gradient(168deg, #303136 0%, #1a1b1e 26%, #101113 62%, #232427 100%);
-    box-shadow:
-      0 1px 0 rgba(255,255,255,.16) inset,
-      0 -2px 0 rgba(255,255,255,.06) inset,
-      0 26px 48px -12px rgba(10,14,20,.55),
-      0 6px 14px rgba(10,14,20,.3);
-  }
-  /* viền bạc hai bên + đáy */
-  .calc::before{
-    content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-    background:
-      linear-gradient(90deg, #d9dde2 0 1.1%, rgba(255,255,255,0) 1.9% 98.1%, #c9ced4 98.9% 100%),
-      linear-gradient(0deg, #d7dbe0 0 1.4%, rgba(255,255,255,0) 2.2% 100%);
-    mix-blend-mode:screen;opacity:.55;
-  }
-  .calc::after{
-    content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-    box-shadow:inset 0 0 0 1px rgba(0,0,0,.85), inset 0 2px 3px rgba(255,255,255,.1);
+    --w:100vw;
+    position:relative;width:100vw;height:100%;
+    display:flex;flex-direction:column;justify-content:center;
+    padding:calc(var(--dw)*0.022) calc(var(--dw)*0.048) calc(44px + env(safe-area-inset-bottom));
+    background:var(--bg);
   }
 
-  /* tên máy */
-  .brandrow{
-    display:flex;align-items:flex-end;justify-content:space-between;
-    padding:0 calc(var(--w)*0.012);
-  }
-  .brand{color:#f4f5f7;font-weight:700;letter-spacing:.10em;font-size:calc(var(--w)*0.078);line-height:1}
-  .model{color:#e9eaec;font-weight:600;letter-spacing:.01em;font-size:calc(var(--w)*0.044);line-height:1}
-  .classwiz{
-    text-align:center;margin:calc(var(--w)*0.016) 0 calc(var(--w)*0.020);
-    color:#b3606e;font-weight:700;letter-spacing:.20em;
-    font-size:calc(var(--w)*0.040);text-shadow:0 1px 0 rgba(0,0,0,.55);
-  }
+  /* tên máy: CASIO bên trái, CLASSWIZ bên phải (đúng như ảnh) */
+  .brandrow{display:flex;align-items:baseline;justify-content:space-between;padding:0 calc(var(--dw)*0.012)}
+  .brand{color:#fff;font-weight:800;letter-spacing:.06em;font-size:calc(var(--dw)*0.060);line-height:1}
+  .classwiz{color:var(--rose);font-weight:800;letter-spacing:.15em;font-size:calc(var(--dw)*0.038);line-height:1}
+  .model{display:none}
 
-  /* ---------------- màn hình ---------------- */
+  /* ---------------- LCD: khung đen + kính xanh ---------------- */
   .screen{
-    padding:calc(var(--w)*0.028);
-    border-radius:calc(var(--w)*0.024);
-    background:linear-gradient(180deg, #050506 0%, #17181b 45%, #070809 100%);
-    box-shadow:
-      inset 0 3px 6px rgba(0,0,0,.95),
-      inset 0 -2px 3px rgba(0,0,0,.9),
-      0 1px 0 rgba(255,255,255,.09);
+    flex:0 0 auto;
+    margin-top:calc(var(--dw)*0.026);
+    padding:calc(var(--dw)*0.028);
+    border-radius:calc(var(--dw)*0.016);
+    background:var(--bezel);
   }
-  /* Kính LCD thật rộng hơn vùng điểm ảnh một chút: thêm lề xanh quanh canvas. */
   .lcd{
-    position:relative;overflow:hidden;
-    border-radius:calc(var(--w)*0.004);
-    padding:calc(var(--w)*0.020) calc(var(--w)*0.014);
-    background:#d5e5da;                 /* màu đo từ ảnh máy thật */
-    box-shadow:inset 0 2px 5px rgba(0,0,0,.22), inset 0 0 0 1px rgba(0,0,0,.30);
+    position:relative;border-radius:calc(var(--dw)*0.004);
+    padding:calc(var(--dw)*0.016) calc(var(--dw)*0.012) calc(var(--dw)*0.040);
+    background:var(--lcd);
   }
   #lcd{
     display:block;width:100%;height:auto;
@@ -120,15 +69,14 @@
   }
 
   /* ---------------- bàn phím 43 x 28 ----------------
-     Mỗi phím là một <button> flex-column: [chữ in phụ] + [nắp phím].
-     Không dùng position:absolute cho nắp phím nữa -> không bị cắt chữ
-     (lỗi phím "=" trống trên WebKit), và mọi nắp phím cao bằng nhau. */
+     Mỗi phím là <button> flex-column: [chữ in phụ] + [nắp phím].
+     Nắp phím nằm trong luồng flex nên không bao giờ bị cắt chữ. */
   .keys{
-    /* 43 cột trên bề ngang bàn phím; bàn phím rộng 0.908W (W = bề ngang máy) */
     --u:calc(var(--dw) * 0.02112);
     position:relative;
-    margin-top:calc(var(--w)*0.035);
+    margin-top:calc(var(--dw)*0.016);
     flex:1 1 auto;min-height:0;
+    max-height:calc(var(--dw) * 0.908 * 1.74);
     display:grid;
     grid-template-columns:repeat(43, minmax(0,1fr));
     grid-template-rows:repeat(28, minmax(0,1fr));
@@ -142,167 +90,128 @@
   }
   .key:focus{outline:none}
 
-  /* chữ in phụ trên thân máy: vàng SHIFT / đỏ ALPHA / xanh */
+  /* chữ in phụ trên thân máy */
   .lg{
-    flex:0 0 27%;width:100%;
-    display:flex;align-items:center;justify-content:center;gap:.22em;
-    font-size:calc(var(--u)*1.00);line-height:1;font-weight:600;letter-spacing:0;
-    white-space:nowrap;pointer-events:none;
-    text-shadow:0 1px 1px rgba(0,0,0,.9);
-    overflow:visible;
+    flex:0 0 25%;width:100%;
+    display:flex;align-items:center;justify-content:center;gap:.16em;
+    font-size:calc(var(--u)*1.02);line-height:1;font-weight:700;letter-spacing:.02em;
+    white-space:nowrap;overflow:hidden;
   }
-  .lg.tight{font-size:calc(var(--u)*0.88)}
+  .lg.tight{font-size:calc(var(--u)*0.90)}
   .lg.tighter{font-size:calc(var(--u)*0.76)}
   .lg .g{color:var(--gold)}
+  .lg .w{color:#fff}
   .lg .r{color:var(--rose)}
   .lg .b{color:var(--sky)}
-  .lg .w{color:#eaecf0}
+  .lg .m{color:var(--mint)}
 
-  /* nắp phím */
+  /* nắp phím: phẳng, đen, chữ trắng đậm */
   .cap{
-    flex:1 1 auto;
-    margin:0 calc(var(--u)*0.30) calc(var(--u)*0.26);
-    display:grid;place-items:center;
-    font-size:calc(var(--u)*1.95);line-height:1;font-weight:500;color:#eceef1;
-    border-radius:calc(var(--u)*1.15)/calc(var(--u)*1.55);
-    background:var(--capfn);
-    box-shadow:
-      inset 0 1px 0 rgba(255,255,255,.20),
-      inset 0 -2px 2px rgba(0,0,0,.38),
-      0 1px 2px rgba(0,0,0,.65);
-    transition:transform .05s ease, filter .05s ease;
+    flex:1 1 auto;min-height:0;width:100%;
+    margin:0 calc(var(--u)*0.18);
+    display:flex;align-items:center;justify-content:center;
+    border-radius:calc(var(--u)*1.15);
+    background:var(--cap);color:#fff;
+    font-size:calc(var(--u)*2.15);font-weight:700;line-height:1;
+    overflow:hidden;
+    transition:transform .04s linear, filter .04s linear;
   }
-  .face{display:block;line-height:1;white-space:nowrap}
-  .cap .sup{font-size:.62em;vertical-align:.42em;margin-left:.02em}
-  .cap .frac{display:inline-flex;flex-direction:column;align-items:center;font-size:.86em;line-height:.98}
-  .cap .frac i{display:block;font-style:normal;padding:0 .1em;min-width:.95em}
-  .cap .frac i + i{border-top:1px solid currentColor;padding-top:.05em}
-  .cap .it{font-style:italic;font-family:Georgia,"Times New Roman",serif}
+  .key.down .cap{transform:scale(.965);filter:brightness(1.22)}
+  .key.pill .cap{font-size:calc(var(--u)*1.95);font-weight:700;border-radius:calc(var(--u)*1.4)}
 
-  .key.down .cap{
-    transform:translateY(1px) scale(.985);
-    filter:brightness(.88);
-    box-shadow:inset 0 2px 4px rgba(0,0,0,.55), inset 0 -1px 0 rgba(255,255,255,.08);
-  }
-
-  /* OPTN / CALC: phím nhỏ chữ dài */
-  .key.pill .cap{font-size:calc(var(--u)*1.70);font-weight:600;border-radius:calc(var(--u)*1.6)}
-
-  /* phím số + phép tính: trắng ngà như máy thật (#eaeaec) */
+  /* phím số + phép tính: trắng ngà */
   .key.num .cap{
-    color:#141618;font-weight:700;font-size:calc(var(--u)*2.70);
-    border-radius:calc(var(--u)*1.1)/calc(var(--u)*1.5);
-    background:var(--capnum);
-    box-shadow:
-      inset 0 1px 0 #fff,
-      inset 0 -2px 2px rgba(0,0,0,.10),
-      0 1px 2px rgba(0,0,0,.75),
-      0 2px 4px -2px rgba(0,0,0,.5);
+    background:var(--capw);color:var(--ink);
+    font-size:calc(var(--u)*3.20);font-weight:700;
   }
   .key.num .cap .sup{font-size:.56em;vertical-align:.46em}
-  .key.num.op .cap{font-size:calc(var(--u)*2.40)}
-  .key.num.small .cap{font-size:calc(var(--u)*1.80)}
-  /* DEL/AC: xanh lấy từ ảnh máy thật */
-  .key.del .cap{
-    color:#fff;font-size:calc(var(--u)*1.75);font-weight:700;
-    background:linear-gradient(180deg,#2a4b93 0%,#1e3b7d 58%,#17316a 100%);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.32), 0 1px 2px rgba(0,0,0,.75);
-  }
-  .key.ac .cap{
-    color:#fff;font-size:calc(var(--u)*1.95);font-weight:700;
-    background:linear-gradient(180deg,#3a5fae 0%,#2d50a1 58%,#24408a 100%);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.38), 0 1px 2px rgba(0,0,0,.75);
+  .key.num.op .cap{font-size:calc(var(--u)*2.60)}
+  .key.num.small .cap{font-size:calc(var(--u)*1.95)}
+
+  /* DEL/AC: cùng một xanh #4077ff như ảnh */
+  .key.del .cap,.key.ac .cap{
+    background:var(--blue);color:#fff;
+    font-size:calc(var(--u)*2.40);font-weight:700;
   }
 
-  /* phím tròn bạc: SHIFT / ALPHA / MENU / ON */
+  /* phím tròn xám: SHIFT / ALPHA / MENU / ON */
   .key.round{align-items:center}
   .key.round .cap{
     flex:0 0 auto;
-    width:calc(var(--u)*3.5);height:calc(var(--u)*3.5);
-    margin:0 0 calc(var(--u)*0.30);
+    width:calc(var(--u)*3.55);height:calc(var(--u)*3.55);
+    margin:0 0 calc(var(--u)*0.22);
     border-radius:50%;
-    font-size:calc(var(--u)*1.4);
-    background:
-      radial-gradient(circle at 34% 26%, #ffffff 0%, #e8eaec 14%, #bfc2c6 38%, #8b8e93 58%, #55585c 80%, #3a3c40 100%);
-    box-shadow:
-      0 2px 3px rgba(0,0,0,.8),
-      0 0 0 1px rgba(10,11,12,.85),
-      inset 0 -1px 2px rgba(0,0,0,.4),
-      inset 0 1px 1px rgba(255,255,255,.6);
+    background:var(--silver);color:#fff;
+    box-shadow:0 0 0 calc(var(--u)*0.30) var(--deep);
+    font-size:calc(var(--u)*1.25);
   }
-  .key.round.down .cap{transform:translateY(1px) scale(.97)}
+  .key.round.down .cap{transform:scale(.96)}
 
-  /* phím mũi tên: absolute, nằm giữa 4 cánh của khối kim cương */
+  /* mũi tên: không vẽ chữ (giống ảnh), vẫn bấm được trên 4 cánh */
   .key.arrow{
     position:absolute;left:50%;top:50%;
-    width:calc(var(--u)*3.4);height:calc(var(--u)*3.4);
+    width:calc(var(--u)*3.2);height:calc(var(--u)*3.2);
     justify-content:center;align-items:center;
     pointer-events:auto;z-index:3;
   }
   .key.arrow .cap{
     flex:0 0 auto;width:100%;height:100%;margin:0;border-radius:0;
-    display:grid;place-items:center;
-    background:none;box-shadow:none;
-    color:#e8eaec;font-size:calc(var(--u)*1.55);font-weight:700;line-height:1;
-    text-shadow:0 1px 2px rgba(0,0,0,.9);
+    background:none;box-shadow:none;opacity:0;font-size:0;
   }
-  .key.arrow.up{transform:translate(-50%, calc(-50% - var(--u)*3.5))}
-  .key.arrow.down{transform:translate(-50%, calc(-50% + var(--u)*3.5))}
-  .key.arrow.left{transform:translate(calc(-50% - var(--u)*3.5), -50%)}
-  .key.arrow.right{transform:translate(calc(-50% + var(--u)*3.5), -50%)}
-  .key.arrow.down .cap{transform:none;filter:none;opacity:.92}
+  .key.arrow.up{transform:translate(-50%, calc(-50% - var(--u)*3.4))}
+  .key.arrow.down{transform:translate(-50%, calc(-50% + var(--u)*3.4))}
+  .key.arrow.left{transform:translate(calc(-50% - var(--u)*3.4), -50%)}
+  .key.arrow.right{transform:translate(calc(-50% + var(--u)*3.4), -50%)}
   .key.arrow .lg{display:none}
 
-  /* khối điều hướng kim cương */
+  /* khối D-pad hình chữ X: kim cương xám + 2 lát cắt chéo + lõi tối */
   .dpad{
     grid-column:15 / 30;grid-row:1 / 8;
     position:relative;display:grid;place-items:center;pointer-events:none;z-index:1;
   }
-  /* 52% của 15u = 7.8u; xoay 45° => đường chéo 11u, vừa đúng vùng 15u x 11.6u
-     (trước đây 66% => chéo 14u, tràn ra ngoài thành khối xám khổng lồ). */
-  .dpad .diamond{
-    width:55%;aspect-ratio:1;border-radius:24%;
+  .dpad .plate{
+    position:relative;width:60%;aspect-ratio:1;
     transform:rotate(45deg);
-    background:
-      linear-gradient(135deg, #ffffff 0%, #cfd2d6 14%, #86898e 38%, #55575b 52%, #c2c5c9 68%, #f2f3f5 80%, #6a6c70 100%);
-    box-shadow:
-      0 6px 10px rgba(0,0,0,.8),
-      0 0 0 1px rgba(16,17,18,.9),
-      inset 0 0 0 1px rgba(255,255,255,.25);
+    border-radius:24%;
+    background:var(--silver);
+    box-shadow:0 0 0 calc(var(--u)*0.34) var(--deep);
+    overflow:hidden;
   }
-  .dpad .hub{
+  .dpad .plate .cut{
+    position:absolute;left:-12%;top:50%;width:124%;
+    height:calc(var(--u)*0.52);
+    background:var(--deep);
+    transform:translateY(-50%);
+  }
+  .dpad .plate .cut.b{transform:translateY(-50%) rotate(90deg)}
+  .dpad .plate .hub{
     position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-    width:calc(var(--u)*2.2);height:calc(var(--u)*2.2);border-radius:42%;
-    background:radial-gradient(circle at 40% 32%, #2a2b2e, #0b0c0d 72%);
-    box-shadow:0 1px 2px rgba(0,0,0,.9), inset 0 1px 1px rgba(255,255,255,.12);
+    width:calc(var(--u)*3.0);height:calc(var(--u)*2.4);
+    border-radius:32%;background:var(--deep);
   }
 
-  /* gợi ý dưới máy */
-  .hint{
-    margin:0;font-size:12.5px;color:#4b5563;text-align:center;letter-spacing:.01em;
-    padding:0 14px;
-  }
-  .hint b{color:#111827}
+  /* gợi ý: ẩn trên skin này (đã có nút ☰ nhấp nháy) */
+  .hint{display:none}
 
-  /* ---------------- nút 3 gạch ---------------- */
+  /* ---------------- nút 3 gạch: nổi ở góc phải dưới ---------------- */
   .hamburger{
-    position:absolute;left:-40px;top:calc(50% - 14px);transform:translateY(-50%);
-    width:36px;height:52px;border-radius:14px;border:1px solid rgba(255,255,255,.14);
-    background:linear-gradient(180deg, rgba(32,35,40,.94), rgba(14,16,19,.96));
-    box-shadow:0 8px 20px rgba(12,16,22,.35), inset 0 1px 0 rgba(255,255,255,.16);
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
-    cursor:pointer;z-index:40;transition:transform .18s ease, opacity .18s ease;
+    position:fixed;
+    right:calc(10px + env(safe-area-inset-right));
+    bottom:calc(6px + env(safe-area-inset-bottom));
+    width:34px;height:34px;border-radius:50%;
+    border:1px solid rgba(255,255,255,.22);
+    background:rgba(0,0,0,.30);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3.5px;
+    cursor:pointer;z-index:40;opacity:.5;
+    transition:opacity .18s ease, transform .18s ease;
   }
-  .hamburger:active{transform:translateY(-50%) scale(.94)}
-  .hamburger span{display:block;width:18px;height:2.5px;border-radius:2px;background:#e9ebee}
-  .hamburger span:nth-child(2){width:16px}
+  .hamburger:active{transform:scale(.94)}
+  .hamburger span{display:block;width:15px;height:2px;border-radius:2px;background:#fff}
+  .hamburger span:nth-child(2){width:12px}
   .hamburger.pulse{animation:hpulse 2.2s ease-in-out infinite}
-  @keyframes hpulse{
-    0%,100%{box-shadow:0 8px 20px rgba(12,16,22,.35), inset 0 1px 0 rgba(255,255,255,.16), 0 0 0 0 rgba(72,168,240,.55)}
-    50%{box-shadow:0 8px 20px rgba(12,16,22,.35), inset 0 1px 0 rgba(255,255,255,.16), 0 0 0 7px rgba(72,168,240,0)}
-  }
+  @keyframes hpulse{0%,100%{opacity:.5}50%{opacity:1}}
   @media (prefers-reduced-motion: reduce){ .hamburger.pulse{animation:none} }
-  body.drawer-open .hamburger{opacity:0;pointer-events:none;transform:translateY(-50%) translateX(-12px)}
+  body.drawer-open .hamburger{opacity:0;pointer-events:none;transform:translateX(-12px)}
 
   /* ---------------- drawer tính năng ---------------- */
   .scrim{
@@ -377,9 +286,8 @@
   <div class="calc" id="calc">
     <div class="brandrow">
       <span class="brand">CASIO</span>
-      <span class="model">fx-580VN X</span>
+      <span class="classwiz">CLASSWIZ</span>
     </div>
-    <div class="classwiz">CLASSWIZ</div>
 
     <div class="screen">
       <div class="lcd"><canvas id="lcd" width="192" height="64" aria-label="Màn hình LCD 192×64"></canvas></div>
@@ -647,7 +555,8 @@ function buildKeys(keys) {
   // khối điều hướng kim cương: nền + 4 phím mũi tên nằm trên 4 cánh
   const dp = document.createElement("div");
   dp.className = "dpad";
-  dp.innerHTML = '<div class="diamond"></div><div class="hub"></div>';
+  dp.innerHTML =
+    '<div class="plate"><div class="cut"></div><div class="cut b"></div><div class="hub"></div></div>';
   for (const a of arrowNodes) dp.appendChild(a);
   box.appendChild(dp);
 

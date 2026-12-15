@@ -32,7 +32,7 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
             return
         }
         var path = url.path
-        if path.isEmpty || path == "/" { path = "/classpad.html" }
+        if path.isEmpty || path == "/" { path = "/play.html" }
         while path.hasPrefix("/") { path.removeFirst() }
         let fileURL = root.appendingPathComponent(path).standardizedFileURL
         let inside = fileURL.path == rootPath || fileURL.path.hasPrefix(rootPath + "/")
@@ -82,8 +82,8 @@ final class EmuViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        // Nen toi cho khop trang ClassPad (classpad.html)
-        view.backgroundColor = UIColor(red: 43.0 / 255.0, green: 44.0 / 255.0, blue: 47.0 / 255.0, alpha: 1.0)
+        // Nen sang cho khop giao dien may tinh fx-580VN X (play.html)
+        view.backgroundColor = UIColor(red: 233.0 / 255.0, green: 237.0 / 255.0, blue: 242.0 / 255.0, alpha: 1.0)
 
         let config = WKWebViewConfiguration()
         config.allowsInlineMediaPlayback = true
@@ -91,31 +91,6 @@ final class EmuViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             let webRoot = res.appendingPathComponent("web", isDirectory: true)
             config.setURLSchemeHandler(BundleSchemeHandler(root: webRoot), forURLScheme: "casio")
         }
-
-        // Nut thoat hiem: tren MOI trang (ke ca trang ClassPad o xa) luon co mot
-        // nut nho o goc phai de quay ve ban cai san trong app (play.html).
-        let fabScript = """
-        (function(){
-          if (window.__casioFab) return; window.__casioFab = 1;
-          if (location.protocol === 'casio:') return;
-          var a = document.createElement('a');
-          a.href = 'casio://local/play.html';
-          a.textContent = String.fromCharCode(9776);
-          a.setAttribute('aria-label', 'Ban cai san');
-          a.style.cssText = 'position:fixed;right:10px;bottom:16px;width:40px;height:40px;' +
-            'display:flex;align-items:center;justify-content:center;border-radius:50%;' +
-            'background:rgba(20,22,25,.55);color:#e9ebee;font:20px/1 -apple-system,sans-serif;' +
-            'text-decoration:none;z-index:2147483647;' +
-            'border:1px solid rgba(255,255,255,.2);opacity:.5;' +
-            'backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)';
-          var add = function(){ if (document.body) document.body.appendChild(a); };
-          if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', add);
-          } else { add(); }
-        })();
-        """
-        config.userContentController.addUserScript(
-            WKUserScript(source: fabScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         // Bo gioi han accept cua <input type=file> de chon duoc rom.bin tu Files
         // (iOS co the lam mo file .bin/.rom neu con thuoc tinh accept).
         let script = "document.querySelectorAll('input[type=file]').forEach(function (i) { i.removeAttribute('accept'); });"
@@ -138,12 +113,12 @@ final class EmuViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             webView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
 
-        if let url = URL(string: "casio://local/classpad.html") {
+        if let url = URL(string: "casio://local/play.html") {
             webView.load(URLRequest(url: url))
         }
     }
 
-    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+    override var preferredStatusBarStyle: UIStatusBarStyle { .darkContent }
 
     // WKWebView khong tu mo hop thoai chon file: phai tu lam.
     // SDK moi (iOS 18.4+) danh dau WKOpenPanelParameters la 18.4+, nen phai co
@@ -164,7 +139,7 @@ final class EmuViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-        showError("Không mở được classpad.html", error)
+        showError("Không mở được play.html", error)
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {

@@ -1,10 +1,9 @@
 // Service worker — cho phep dung offline va "Them vao MH chinh" tren iPhone.
-const CACHE = "casio-lab-v6";
+const CACHE = "casio-lab-v5";
 const ASSETS = [
   "./",
   "./index.html",
   "./play.html",
-  "./classpad.html",
   "./debug.html",
   "./manifest.webmanifest",
   "./icon-512.png",

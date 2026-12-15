@@ -67,7 +67,7 @@ $PB -c "Add :DTSDKName string iphoneos$MIN_IOS" "$APP/Info.plist" 2>/dev/null ||
 
 # ---------- 3. nhúng web app (lab/) ----------
 mkdir -p "$APP/web"
-for item in classpad.html index.html play.html sw.js manifest.webmanifest icon-512.png selftest.js README.md \
+for item in index.html play.html sw.js manifest.webmanifest icon-512.png selftest.js README.md \
             emu sample; do
   if [ -e "$WEB_SRC/$item" ]; then
     cp -R "$WEB_SRC/$item" "$APP/web/"
@@ -79,7 +79,7 @@ find "$APP/web" -name '.DS_Store' -delete
 echo "-- web trong bundle --"
 (cd "$APP/web" && find . -type f | sort | sed 's/^/   /')
 # kiểm tra file sống còn
-for f in classpad.html play.html index.html emu/runner.js emu/pkg/casio_emu_web.js emu/pkg/casio_emu_web_bg.wasm; do
+for f in play.html index.html emu/runner.js emu/pkg/casio_emu_web.js emu/pkg/casio_emu_web_bg.wasm; do
   test -f "$APP/web/$f" || { echo "THIẾU $APP/web/$f"; exit 1; }
 done
 
