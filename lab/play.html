@@ -1024,6 +1024,13 @@ drawLcd(new Uint8Array(LW * LH));
 $("stModel").textContent = "chưa nạp ROM";
 $("btnMenu").classList.add("pulse");   // nhấp nháy khi chưa có ROM
 
+/* Dang ky service worker de cai PWA tu play.html van chay offline duoc.
+   (Truoc day chi index.html dang ky, nen mo thang play.html thi khong co SW —
+   va SW cu con phuc vu play.html ban cu tu cache.) */
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
+
 bootWasm().then(async () => {
   const saved = await ROMDB.load();
   if (saved && saved.length >= 0x10000) {
