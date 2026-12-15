@@ -153,3 +153,22 @@ node --experimental-vm-modules lab/ui.test.mjs      # 23 test giao diện (50 ph
   app phải theo GPL-3.0.
 - Tài liệu cơ chế ROP: `Kin1009/CWiz`, `luongvantam/VECF-Wiki` (tiếng Việt).
 - Không kèm ROM, không hướng dẫn lấy ROM lậu.
+
+## Giao diện = ảnh chụp màn hình (`lab/face.png`)
+
+Theo yêu cầu "bê nguyên UI trong ảnh vào, không chỉnh sửa gì": `lab/play.html`
+**không dựng lại giao diện bằng CSS nữa**. Toàn bộ mặt máy là một tấm ảnh
+`lab/face.png` (828 × 1396 px, cắt từ ảnh chụp màn hình của bạn, chỉ bỏ thanh
+trình duyệt iOS ở trên/dưới; phần máy tính giữ nguyên từng pixel).
+
+Trên ảnh chỉ có hai lớp vô hình:
+
+1. **LCD sống** — `canvas#lcd` đặt đúng ô xanh của màn hình trong ảnh:
+   `left:10.8696% top:5.0859% width:78.0193% height:18.5530%` của tấm ảnh.
+   Màu nền LCD của emulator đã đổi thành `#d6e3d6` cho khớp đúng màu xanh trên ảnh.
+2. **Lưới 43 × 28 trong suốt** để bấm phím, khớp từng phím trên ảnh:
+   `left:-0.7077% top:22.5429% width:103.6570% height:76.8840%`,
+   với `u = 19,96 px`, `chiều cao hàng = 38,33 px` (đo trực tiếp trên ảnh, khớp
+   chính xác các phím `7`, `AC`, `Ans`, `=`).
+
+Đổi ảnh khác chỉ cần thay `lab/face.png` và giữ tỉ lệ 828 × 1396.

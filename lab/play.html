@@ -14,69 +14,59 @@
 <title>CASIO fx-580VN X — CLASSWIZ</title>
 <style>
   /* ============================================================
-     Skin phẳng "ClassPad" — dựng lại đúng giao diện trong ảnh tham chiếu
-     (màu lấy trực tiếp từ ảnh: nền #4d4d4d, nắp #121212, số #ebebeb,
-     DEL/AC #4077ff, D-pad + phím tròn #9a9a9a, LCD #d6e3d6).
-     Bố cục tràn kín màn hình, không viền máy, không lề.
+     GIAO DIỆN = ẢNH CHỤP MÀN HÌNH, KHÔNG DỰNG LẠI.
+     `face.png` là đúng khung UI trong ảnh bạn gửi (đã cắt bỏ thanh
+     trình duyệt của iOS, phần máy tính giữ nguyên từng pixel).
+     Trên ảnh chỉ đặt thêm 2 lớp vô hình:
+       1. canvas LCD sống nằm đúng ô xanh của màn hình trong ảnh;
+       2. lưới 43 x 28 trong suốt để bấm phím (khớp đúng từng phím).
      ============================================================ */
   :root{
-    --dw:100vw; --calcw:100vw;
-    --bg:#4d4d4d; --cap:#121212; --capw:#ebebeb; --ink:#121212;
-    --blue:#4077ff; --silver:#9a9a9a; --deep:#333333;
-    --gold:#f2b431; --rose:#ff5f7b; --sky:#4ea3f0; --mint:#63c95d;
-    --lcd:#d6e3d6; --bezel:#141414;
+    --dw:100vw;
+    --bg:#4d4d4d;
+    --fw:828;           /* bề ngang ảnh face.png (px) */
+    --fh:1396;          /* bề cao ảnh face.png (px) */
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;background:var(--bg);color-scheme:dark}
   body{
-    background:var(--bg);color:#fff;
+    background:var(--bg);color:#fff;overflow:hidden;touch-action:manipulation;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-    overflow:hidden;touch-action:manipulation;
   }
-  .stage{position:relative;width:100vw;height:100%;display:flex;flex-direction:column}
-
-  /* ---------------- khung máy = kín màn hình ---------------- */
-  .calc{
-    --w:100vw;
-    position:relative;width:100vw;height:100%;
-    display:flex;flex-direction:column;justify-content:center;
-    padding:calc(var(--dw)*0.022) calc(var(--dw)*0.048) calc(44px + env(safe-area-inset-bottom));
+  .stage{
+    position:relative;width:100%;height:100%;
+    display:flex;justify-content:center;align-items:flex-start;
     background:var(--bg);
   }
 
-  /* tên máy: CASIO bên trái, CLASSWIZ bên phải (đúng như ảnh) */
-  .brandrow{display:flex;align-items:baseline;justify-content:space-between;padding:0 calc(var(--dw)*0.012)}
-  .brand{color:#fff;font-weight:800;letter-spacing:.06em;font-size:calc(var(--dw)*0.060);line-height:1}
-  .classwiz{color:var(--rose);font-weight:800;letter-spacing:.15em;font-size:calc(var(--dw)*0.038);line-height:1}
-  .model{display:none}
-
-  /* ---------------- LCD: khung đen + kính xanh ---------------- */
-  .screen{
-    flex:0 0 auto;
-    margin-top:calc(var(--dw)*0.026);
-    padding:calc(var(--dw)*0.028);
-    border-radius:calc(var(--dw)*0.016);
-    background:var(--bezel);
-  }
-  .lcd{
-    position:relative;border-radius:calc(var(--dw)*0.004);
-    padding:calc(var(--dw)*0.016) calc(var(--dw)*0.012) calc(var(--dw)*0.040);
-    background:var(--lcd);
-  }
-  #lcd{
-    display:block;width:100%;height:auto;
-    image-rendering:pixelated;image-rendering:crisp-edges;
-  }
-
-  /* ---------------- bàn phím 43 x 28 ----------------
-     Mỗi phím là <button> flex-column: [chữ in phụ] + [nắp phím].
-     Nắp phím nằm trong luồng flex nên không bao giờ bị cắt chữ. */
-  .keys{
-    --u:calc(var(--dw) * 0.02112);
+  /* tấm ảnh = toàn bộ giao diện.
+     (Không dùng class .face ở đây vì bên trong mỗi nắp phím đã có
+      <span class="face"> chứa chữ — đặt tên khác để không đụng nhau.) */
+  .device{
     position:relative;
-    margin-top:calc(var(--dw)*0.016);
-    flex:1 1 auto;min-height:0;
-    max-height:calc(var(--dw) * 0.908 * 1.74);
+    width:min(100vw, calc(100dvh * 0.59312));
+    aspect-ratio:828 / 1396;
+    background:#4d4d4d url("./face.png") no-repeat center top;
+    background-size:100% 100%;
+  }
+
+  /* LCD sống: đúng ô xanh trong ảnh (đo bằng pixel trên ảnh gốc) */
+  .lcdbox{
+    position:absolute;
+    left:10.8696%; top:5.0859%;
+    width:78.0193%; height:18.5530%;
+  }
+  .lcdbox canvas{
+    display:block;width:100%;height:100%;
+    image-rendering:pixelated;image-rendering:crisp-edges;
+    background:#d6e3d6;
+  }
+
+  /* ---- lưới bấm phím: 43 x 28, trong suốt ---- */
+  .keys{
+    position:absolute;
+    left:-0.7077%; top:22.5429%;
+    width:103.6570%; height:76.8840%;
     display:grid;
     grid-template-columns:repeat(43, minmax(0,1fr));
     grid-template-rows:repeat(28, minmax(0,1fr));
@@ -89,127 +79,57 @@
     -webkit-appearance:none;appearance:none;
   }
   .key:focus{outline:none}
+  .key .lg{display:none}
 
-  /* chữ in phụ trên thân máy */
-  .lg{
-    flex:0 0 25%;width:100%;
-    display:flex;align-items:center;justify-content:center;gap:.16em;
-    font-size:calc(var(--u)*1.02);line-height:1;font-weight:700;letter-spacing:.02em;
-    white-space:nowrap;overflow:hidden;
-  }
-  .lg.tight{font-size:calc(var(--u)*0.90)}
-  .lg.tighter{font-size:calc(var(--u)*0.76)}
-  .lg .g{color:var(--gold)}
-  .lg .w{color:#fff}
-  .lg .r{color:var(--rose)}
-  .lg .b{color:var(--sky)}
-  .lg .m{color:var(--mint)}
-
-  /* nắp phím: phẳng, đen, chữ trắng đậm */
+  /* nắp phím vô hình: chỉ hiện một vệt sáng khi đang bấm */
   .cap{
     flex:1 1 auto;min-height:0;width:100%;
-    margin:0 calc(var(--u)*0.18);
-    display:flex;align-items:center;justify-content:center;
-    border-radius:calc(var(--u)*1.15);
-    background:var(--cap);color:#fff;
-    font-size:calc(var(--u)*2.15);font-weight:700;line-height:1;
-    overflow:hidden;
-    transition:transform .04s linear, filter .04s linear;
+    margin:0 calc(var(--u, 8px) * 0.18);
+    border-radius:calc(var(--u, 8px) * 0.9);
+    background:none;opacity:0;
+    transition:opacity .04s linear;
   }
-  .key.down .cap{transform:scale(.965);filter:brightness(1.22)}
-  .key.pill .cap{font-size:calc(var(--u)*1.95);font-weight:700;border-radius:calc(var(--u)*1.4)}
-
-  /* phím số + phép tính: trắng ngà */
-  .key.num .cap{
-    background:var(--capw);color:var(--ink);
-    font-size:calc(var(--u)*3.20);font-weight:700;
-  }
-  .key.num .cap .sup{font-size:.56em;vertical-align:.46em}
-  .key.num.op .cap{font-size:calc(var(--u)*2.60)}
-  .key.num.small .cap{font-size:calc(var(--u)*1.95)}
-
-  /* DEL/AC: cùng một xanh #4077ff như ảnh */
-  .key.del .cap,.key.ac .cap{
-    background:var(--blue);color:#fff;
-    font-size:calc(var(--u)*2.40);font-weight:700;
-  }
-
-  /* phím tròn xám: SHIFT / ALPHA / MENU / ON */
+  .key.down .cap{opacity:1;background:rgba(255,255,255,.22)}
   .key.round{align-items:center}
-  .key.round .cap{
-    flex:0 0 auto;
-    width:calc(var(--u)*3.55);height:calc(var(--u)*3.55);
-    margin:0 0 calc(var(--u)*0.22);
-    border-radius:50%;
-    background:var(--silver);color:#fff;
-    box-shadow:0 0 0 calc(var(--u)*0.30) var(--deep);
-    font-size:calc(var(--u)*1.25);
-  }
-  .key.round.down .cap{transform:scale(.96)}
+  .key.round .cap{flex:0 0 auto;width:calc(var(--u,8px)*3.55);height:calc(var(--u,8px)*3.55);margin:0 0 calc(var(--u,8px)*0.22);border-radius:50%}
 
-  /* mũi tên: không vẽ chữ (giống ảnh), vẫn bấm được trên 4 cánh */
-  .key.arrow{
-    position:absolute;left:50%;top:50%;
-    width:calc(var(--u)*3.2);height:calc(var(--u)*3.2);
-    justify-content:center;align-items:center;
-    pointer-events:auto;z-index:3;
-  }
-  .key.arrow .cap{
-    flex:0 0 auto;width:100%;height:100%;margin:0;border-radius:0;
-    background:none;box-shadow:none;opacity:0;font-size:0;
-  }
-  .key.arrow.up{transform:translate(-50%, calc(-50% - var(--u)*3.4))}
-  .key.arrow.down{transform:translate(-50%, calc(-50% + var(--u)*3.4))}
-  .key.arrow.left{transform:translate(calc(-50% - var(--u)*3.4), -50%)}
-  .key.arrow.right{transform:translate(calc(-50% + var(--u)*3.4), -50%)}
-  .key.arrow .lg{display:none}
-
-  /* khối D-pad hình chữ X: kim cương xám + 2 lát cắt chéo + lõi tối */
+  /* D-pad: hình đã nằm trong ảnh, chỉ giữ 4 vùng bấm mũi tên */
   .dpad{
     grid-column:15 / 30;grid-row:1 / 8;
     position:relative;display:grid;place-items:center;pointer-events:none;z-index:1;
   }
-  .dpad .plate{
-    position:relative;width:60%;aspect-ratio:1;
-    transform:rotate(45deg);
-    border-radius:24%;
-    background:var(--silver);
-    box-shadow:0 0 0 calc(var(--u)*0.34) var(--deep);
-    overflow:hidden;
+  .dpad .plate,.dpad .hub{display:none}
+  .key.arrow{
+    position:absolute;left:50%;top:50%;
+    width:calc(var(--u,8px)*3.4);height:calc(var(--u,8px)*3.4);
+    justify-content:center;align-items:center;
+    pointer-events:auto;z-index:3;
   }
-  .dpad .plate .cut{
-    position:absolute;left:-12%;top:50%;width:124%;
-    height:calc(var(--u)*0.52);
-    background:var(--deep);
-    transform:translateY(-50%);
-  }
-  .dpad .plate .cut.b{transform:translateY(-50%) rotate(90deg)}
-  .dpad .plate .hub{
-    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-    width:calc(var(--u)*3.0);height:calc(var(--u)*2.4);
-    border-radius:32%;background:var(--deep);
-  }
+  .key.arrow .cap{width:100%;height:100%;margin:0;border-radius:50%}
+  .key.arrow.up{transform:translate(-50%, calc(-50% - var(--u,8px)*3.4))}
+  .key.arrow.down{transform:translate(-50%, calc(-50% + var(--u,8px)*3.4))}
+  .key.arrow.left{transform:translate(calc(-50% - var(--u,8px)*3.4), -50%)}
+  .key.arrow.right{transform:translate(calc(-50% + var(--u,8px)*3.4), -50%)}
 
-  /* gợi ý: ẩn trên skin này (đã có nút ☰ nhấp nháy) */
   .hint{display:none}
 
-  /* ---------------- nút 3 gạch: nổi ở góc phải dưới ---------------- */
+  /* ---------------- nút 3 gạch: góc phải dưới, trên nền trống ---------------- */
   .hamburger{
     position:fixed;
     right:calc(10px + env(safe-area-inset-right));
-    bottom:calc(6px + env(safe-area-inset-bottom));
-    width:34px;height:34px;border-radius:50%;
+    bottom:calc(8px + env(safe-area-inset-bottom));
+    width:36px;height:36px;border-radius:50%;
     border:1px solid rgba(255,255,255,.22);
     background:rgba(0,0,0,.30);
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3.5px;
-    cursor:pointer;z-index:40;opacity:.5;
+    cursor:pointer;z-index:40;opacity:.55;
     transition:opacity .18s ease, transform .18s ease;
   }
   .hamburger:active{transform:scale(.94)}
   .hamburger span{display:block;width:15px;height:2px;border-radius:2px;background:#fff}
   .hamburger span:nth-child(2){width:12px}
   .hamburger.pulse{animation:hpulse 2.2s ease-in-out infinite}
-  @keyframes hpulse{0%,100%{opacity:.5}50%{opacity:1}}
+  @keyframes hpulse{0%,100%{opacity:.55}50%{opacity:1}}
   @media (prefers-reduced-motion: reduce){ .hamburger.pulse{animation:none} }
   body.drawer-open .hamburger{opacity:0;pointer-events:none;transform:translateX(-12px)}
 
@@ -283,14 +203,9 @@
 </head>
 <body>
 <div class="stage">
-  <div class="calc" id="calc">
-    <div class="brandrow">
-      <span class="brand">CASIO</span>
-      <span class="classwiz">CLASSWIZ</span>
-    </div>
-
-    <div class="screen">
-      <div class="lcd"><canvas id="lcd" width="192" height="64" aria-label="Màn hình LCD 192×64"></canvas></div>
+  <div class="device" id="calc">
+    <div class="lcdbox">
+      <canvas id="lcd" width="192" height="64" aria-label="Màn hình LCD 192×64"></canvas>
     </div>
 
     <div class="keys" id="keys" role="group" aria-label="Bàn phím fx-580VN X"></div>
@@ -485,7 +400,7 @@ function setHint(text) { $("hint").innerHTML = text; }
 /* ---------------- vẽ LCD ---------------- */
 let contrast = 50;
 /* Màu lấy từ ảnh chụp máy thật: nền LCD (213,229,218), mực gần đen. */
-const OFF0 = [217, 231, 220], OFF1 = [199, 216, 202];
+const OFF0 = [214, 227, 214], OFF1 = [199, 213, 199];   // = đúng màu xanh trên ảnh
 const ON0 = [26, 36, 24], ON1 = [8, 12, 7];
 function mix(a, b, t) {
   return [Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t), Math.round(a[2] + (b[2] - a[2]) * t)];
@@ -555,8 +470,6 @@ function buildKeys(keys) {
   // khối điều hướng kim cương: nền + 4 phím mũi tên nằm trên 4 cánh
   const dp = document.createElement("div");
   dp.className = "dpad";
-  dp.innerHTML =
-    '<div class="plate"><div class="cut"></div><div class="cut b"></div><div class="hub"></div></div>';
   for (const a of arrowNodes) dp.appendChild(a);
   box.appendChild(dp);
 

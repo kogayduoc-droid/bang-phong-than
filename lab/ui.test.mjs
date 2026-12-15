@@ -6,7 +6,7 @@
 // của emulator (43×28) để chắc rằng mỗi phím thật đều có mặt, đúng ô lưới và
 // mọi thứ script cần (id DOM) đều tồn tại.
 
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import vm from "node:vm";
@@ -33,7 +33,9 @@ ok(/id="contrast"/.test(html), "chỉnh tương phản LCD");
 ok(/href="\.\/debug\.html"/.test(html), "link sang trang kỹ thuật");
 ok(!/localhost|127\.0\.0\.1/.test(html), "không gọi localhost");
 ok(/grid-template-columns:repeat\(43/.test(html) && /grid-template-rows:repeat\(28/.test(html), "lưới phím 43×28");
-ok(/CLASSWIZ/.test(html) && /fx-580VN X/.test(html) && />CASIO</.test(html), "nhãn CASIO / CLASSWIZ / fx-580VN X");
+ok(/url\("\.\/face\.png"\)/.test(html) && /id="calc"/.test(html),
+   "giao diện = ảnh face.png (không dựng lại bằng CSS)");
+ok(existsSync(join(here, "face.png")), "có file lab/face.png");
 
 console.log("\n== script: cú pháp + id DOM ==");
 const script = (html.match(/<script type="module">([\s\S]*?)<\/script>/) || [, ""])[1];
