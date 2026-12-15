@@ -35,8 +35,14 @@ một engine với bản desktop** (casio-emu-rs biên dịch sang WebAssembly).
 - **Nút 3 gạch (☰)** bám cạnh trái máy: mở drawer tính năng — trạng thái (PC/SP/fps),
   nạp ROM, nạp game, chạy game, ON/khởi động lại, tương phản LCD, toàn màn hình, nhật ký.
 - Nạp ROM xong máy **tự chạy liên tục** như máy thật: bấm phím là thấy kết quả trên LCD.
-- Chữ tự co theo bề rộng máy (`measure()` đặt `--w`/`--u`), nên hiển thị đúng trên
-  iPhone, iPad và desktop.
+- Kích thước máy do `fit()` tính theo chỗ trống thật của màn hình (`visualViewport`),
+  nên iPhone / iPad / desktop đều vừa khít, không bao giờ bị cắt hàng phím cuối.
+  Chữ co theo `--w`/`--u`.
+- Nắp phím nằm trong luồng flex (không dùng `position:absolute`) nên chữ trên nắp
+  không bị cắt — đây là lỗi làm phím **=** bị trống trên WebKit trước đây.
+- Nhấn/nhả phím theo **chu kỳ CPU**: trước khi nhả, app chạy bù đủ ~45.000 chu kỳ
+  (vài lần quét ma trận) nên bấm nhanh cỡ nào firmware cũng nhận — sửa lỗi
+  "thỉnh thoảng bấm không ăn".
 - ROM đã nạp được **nhớ lại** (IndexedDB) cho lần mở sau; có nút *Xoá ROM đã lưu*.
 - File game lớn (bội số 64 KB, ví dụ 256 KB) được nhận diện là **ROM** chứ không phải
   payload RAM và có nút *Nạp file này làm ROM*; header MacBinary 128 byte được tự bỏ.

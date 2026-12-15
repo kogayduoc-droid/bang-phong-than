@@ -34,7 +34,7 @@
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
     display:flex;align-items:center;justify-content:center;
     padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-    overflow:hidden;
+    overflow:auto;              /* không bao giờ cắt mất phím nào */
     touch-action:manipulation;
   }
   .stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;width:var(--calcw)}
@@ -46,7 +46,7 @@
     width:var(--calcw);
     aspect-ratio:465 / 1000;
     border-radius:calc(var(--w) * 0.075) calc(var(--w) * 0.075) calc(var(--w) * 0.055) calc(var(--w) * 0.055);
-    padding:calc(var(--w) * 0.045) calc(var(--w) * 0.058) calc(var(--w) * 0.032);
+    padding:calc(var(--w) * 0.042) calc(var(--w) * 0.056) calc(var(--w) * 0.040);
     display:flex;flex-direction:column;
     background:
       repeating-linear-gradient(45deg, rgba(255,255,255,.045) 0 1px, transparent 1px 3px),
@@ -87,33 +87,33 @@
 
   /* ---------------- màn hình ---------------- */
   .screen{
-    padding:calc(var(--w)*0.030) calc(var(--w)*0.034) calc(var(--w)*0.034);
-    border-radius:calc(var(--w)*0.030);
-    background:linear-gradient(180deg, #08090a, #15171a 42%, #0a0b0d);
+    padding:calc(var(--w)*0.026) calc(var(--w)*0.030) calc(var(--w)*0.030);
+    border-radius:calc(var(--w)*0.026);
+    background:linear-gradient(180deg, #050506 0%, #17181b 46%, #08090a 100%);
     box-shadow:
-      inset 0 3px 7px rgba(0,0,0,.95),
-      inset 0 -1px 0 rgba(255,255,255,.10),
-      0 1px 0 rgba(255,255,255,.07);
+      inset 0 3px 6px rgba(0,0,0,.95),
+      inset 0 -2px 3px rgba(0,0,0,.9),
+      0 1px 0 rgba(255,255,255,.09);
   }
   .lcd{
-    position:relative;border-radius:calc(var(--w)*0.008);overflow:hidden;
-    background:#ccd9c6;
-    box-shadow:inset 0 0 0 1px rgba(0,0,0,.45), 0 0 14px rgba(180,210,170,.14);
+    position:relative;border-radius:calc(var(--w)*0.005);overflow:hidden;
+    /* màu lấy trực tiếp từ ảnh chụp máy thật: nền #d5e5da, mực #0c120a */
+    background:#d5e5da;
+    box-shadow:inset 0 2px 5px rgba(0,0,0,.30), inset 0 0 0 1px rgba(0,0,0,.35);
   }
   #lcd{
     display:block;width:100%;height:auto;
     image-rendering:pixelated;image-rendering:crisp-edges;
   }
-  .lcd::after{
-    content:"";position:absolute;inset:0;pointer-events:none;
-    background:linear-gradient(102deg, rgba(255,255,255,.42) 0%, rgba(255,255,255,.10) 24%, rgba(255,255,255,0) 46%);
-    mix-blend-mode:screen;
-  }
 
-  /* ---------------- bàn phím 43 x 28 ---------------- */
+  /* ---------------- bàn phím 43 x 28 ----------------
+     Mỗi phím là một <button> flex-column: [chữ in phụ] + [nắp phím].
+     Không dùng position:absolute cho nắp phím nữa -> không bị cắt chữ
+     (lỗi phím "=" trống trên WebKit), và mọi nắp phím cao bằng nhau. */
   .keys{
     --u:8px;
-    margin-top:calc(var(--w)*0.028);
+    position:relative;
+    margin-top:calc(var(--w)*0.070);
     flex:1 1 auto;min-height:0;
     display:grid;
     grid-template-columns:repeat(43, minmax(0,1fr));
@@ -122,40 +122,44 @@
   }
   .key{
     position:relative;z-index:2;min-width:0;min-height:0;padding:0;margin:0;border:0;background:none;
+    display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;
     font:inherit;color:inherit;cursor:pointer;touch-action:none;
     -webkit-appearance:none;appearance:none;
   }
   .key:focus{outline:none}
-  .key:focus-visible .cap{outline:2px solid #7fc4ff;outline-offset:1px}
 
-  /* chữ in phụ trên thân máy (vàng / đỏ / xanh) */
+  /* chữ in phụ trên thân máy: vàng SHIFT / đỏ ALPHA / xanh */
   .lg{
-    position:absolute;left:0;right:0;top:1%;height:27%;
+    flex:0 0 27%;width:100%;
     display:flex;align-items:center;justify-content:center;gap:.22em;
-    font-size:calc(var(--u)*1.06);line-height:1;letter-spacing:0;font-weight:600;
+    font-size:calc(var(--u)*1.05);line-height:1;font-weight:600;letter-spacing:0;
     white-space:nowrap;pointer-events:none;
     text-shadow:0 1px 1px rgba(0,0,0,.9);
+    overflow:visible;
   }
+  .lg.tight{font-size:calc(var(--u)*0.92)}
+  .lg.tighter{font-size:calc(var(--u)*0.80)}
   .lg .g{color:var(--gold)}
   .lg .r{color:var(--rose)}
   .lg .b{color:var(--sky)}
-  .lg .w{color:#f0f1f3;font-weight:600}
+  .lg .w{color:#eaecf0}
 
   /* nắp phím */
   .cap{
-    position:absolute;left:2%;right:2%;top:28%;bottom:4%;
-    display:flex;align-items:center;justify-content:center;
-    font-size:calc(var(--u)*2.25);line-height:1;font-weight:500;
-    color:#f0f1f3;letter-spacing:-.01em;
-    border-radius:28% / 42%;
-    background:linear-gradient(178deg, #404246 0%, #2b2d31 46%, #1c1d20 100%);
+    flex:1 1 auto;
+    margin:0 calc(var(--u)*0.30) calc(var(--u)*0.26);
+    display:grid;place-items:center;
+    font-size:calc(var(--u)*2.2);line-height:1;font-weight:500;color:#eceef1;
+    border-radius:calc(var(--u)*1.15)/calc(var(--u)*1.55);
+    background:linear-gradient(180deg,#36373b 0%,#2b2c2e 48%,#212225 100%);
     box-shadow:
-      inset 0 1px 0 rgba(255,255,255,.20),
-      inset 0 -1px 0 rgba(0,0,0,.75),
+      inset 0 1px 0 rgba(255,255,255,.16),
+      inset 0 -1px 0 rgba(0,0,0,.7),
       0 1px 2px rgba(0,0,0,.7);
-    transition:transform .04s, box-shadow .04s, filter .04s;
+    transition:transform .05s ease, filter .05s ease;
   }
-  .cap .sup{font-size:.62em;vertical-align:.46em;margin-left:.03em}
+  .face{display:block;line-height:1;white-space:nowrap}
+  .cap .sup{font-size:.62em;vertical-align:.42em;margin-left:.02em}
   .cap .frac{display:inline-flex;flex-direction:column;align-items:center;font-size:.86em;line-height:.98}
   .cap .frac i{display:block;font-style:normal;padding:0 .1em;min-width:.95em}
   .cap .frac i + i{border-top:1px solid currentColor;padding-top:.05em}
@@ -163,65 +167,62 @@
 
   .key.down .cap{
     transform:translateY(1px) scale(.985);
-    box-shadow:inset 0 2px 4px rgba(0,0,0,.6), inset 0 -1px 0 rgba(255,255,255,.1);
-    filter:brightness(.9);
+    filter:brightness(.88);
+    box-shadow:inset 0 2px 4px rgba(0,0,0,.55), inset 0 -1px 0 rgba(255,255,255,.08);
   }
 
-  /* phím nhỏ chữ dài (OPTN/CALC) */
-  .key.pill .cap{
-    left:0;right:0;top:30%;bottom:5%;
-    font-size:calc(var(--u)*1.95);font-weight:600;
-    border-radius:40% / 50%;
-  }
+  /* OPTN / CALC: phím nhỏ chữ dài */
+  .key.pill .cap{font-size:calc(var(--u)*1.9);font-weight:600;border-radius:calc(var(--u)*1.6)}
 
-  /* phím số + phép tính: trắng */
+  /* phím số + phép tính: trắng ngà như máy thật (#eaeaec) */
   .key.num .cap{
-    left:3%;right:3%;top:27%;bottom:4%;
-    color:#111316;font-weight:700;font-size:calc(var(--u)*3.0);
-    border-radius:22% / 30%;
-    background:linear-gradient(180deg, #ffffff 0%, #f4f5f6 55%, #dfe2e5 100%);
+    color:#141618;font-weight:700;font-size:calc(var(--u)*2.95);
+    border-radius:calc(var(--u)*1.1)/calc(var(--u)*1.5);
+    background:linear-gradient(180deg,#fbfbfc 0%,#eaeaec 55%,#dcdee1 100%);
     box-shadow:
       inset 0 1px 0 #fff,
-      inset 0 -1px 0 rgba(0,0,0,.16),
       0 1px 2px rgba(0,0,0,.75),
-      0 3px 5px -2px rgba(0,0,0,.5);
+      0 2px 4px -2px rgba(0,0,0,.5);
   }
-  .key.num .cap .sup{font-size:.58em;vertical-align:.5em}
-  .key.num.op .cap{font-size:calc(var(--u)*2.7)}
-  .key.num.small .cap{font-size:calc(var(--u)*2.1)}
+  .key.num .cap .sup{font-size:.56em;vertical-align:.46em}
+  .key.num.op .cap{font-size:calc(var(--u)*2.6)}
+  .key.num.small .cap{font-size:calc(var(--u)*1.95)}
+  /* DEL/AC: xanh lấy từ ảnh máy thật */
   .key.del .cap{
-    color:#fff;font-size:calc(var(--u)*2.0);font-weight:700;letter-spacing:.01em;
-    background:linear-gradient(180deg, #2f5ccc 0%, #2349ad 52%, #1b3a8f 100%);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.32), inset 0 -1px 0 rgba(0,0,0,.5), 0 1px 2px rgba(0,0,0,.75);
+    color:#fff;font-size:calc(var(--u)*1.9);font-weight:700;
+    background:linear-gradient(180deg,#2a4b93 0%,#1e3b7d 58%,#17316a 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.32), 0 1px 2px rgba(0,0,0,.75);
   }
   .key.ac .cap{
-    color:#fff;font-size:calc(var(--u)*2.2);font-weight:700;
-    background:linear-gradient(180deg, #3b7ff0 0%, #2a62d4 52%, #1d4bb4 100%);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.4), inset 0 -1px 0 rgba(0,0,0,.5), 0 1px 2px rgba(0,0,0,.75);
+    color:#fff;font-size:calc(var(--u)*2.1);font-weight:700;
+    background:linear-gradient(180deg,#3a5fae 0%,#2d50a1 58%,#24408a 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.38), 0 1px 2px rgba(0,0,0,.75);
   }
 
-  /* phím tròn bạc */
+  /* phím tròn bạc: SHIFT / ALPHA / MENU / ON */
+  .key.round{align-items:center}
   .key.round .cap{
-    left:50%;top:56%;transform:translate(-50%,-50%);
-    width:calc(var(--u)*5.5);height:calc(var(--u)*5.5);
-    border-radius:50%;font-size:calc(var(--u)*1.5);
-    background:
-      radial-gradient(circle at 36% 26%, #ffffff 0%, #e6e8ea 16%, #b9bcc0 44%, #7d8085 66%, #43454a 88%, #26282b 100%);
+    flex:0 0 auto;
+    width:calc(var(--u)*5.2);height:calc(var(--u)*5.2);
+    margin:0 0 calc(var(--u)*0.30);
+    border-radius:50%;
+    font-size:calc(var(--u)*1.4);
+    background:radial-gradient(circle at 36% 28%, #fdfdfe 0%, #e2e4e7 16%, #b3b6bb 42%, #7d8085 62%, #4b4d51 82%, #303236 100%);
     box-shadow:
-      0 2px 3px rgba(0,0,0,.8),
+      0 2px 3px rgba(0,0,0,.78),
       inset 0 -1px 2px rgba(0,0,0,.35),
-      inset 0 1px 1px rgba(255,255,255,.5);
+      inset 0 1px 1px rgba(255,255,255,.55);
   }
-  .key.round.down .cap{transform:translate(-50%,-50%) translateY(1px) scale(.97)}
+  .key.round.down .cap{transform:translateY(1px) scale(.97)}
 
-  /* phím mũi tên: nằm trên khối kim cương bạc */
+  /* phím mũi tên nằm trên khối kim cương */
   .key.arrow .cap{
-    left:0;right:0;top:0;bottom:0;
-    background:none;box-shadow:none;border-radius:0;
-    color:#e7e8ea;font-size:calc(var(--u)*1.9);
-    text-shadow:0 1px 1px #000, 0 0 4px rgba(0,0,0,.6);
+    margin:0;background:none;box-shadow:none;border-radius:0;
+    color:#e9eaec;font-size:calc(var(--u)*1.7);font-weight:600;
+    text-shadow:0 1px 2px rgba(0,0,0,.95);
   }
-  .key.arrow.down .cap{transform:none;filter:none;opacity:.75}
+  .key.arrow.down .cap{transform:none;filter:none;opacity:.7;box-shadow:none}
+  .key.arrow .lg{display:none}
 
   /* khối điều hướng kim cương */
   .dpad{
@@ -229,15 +230,16 @@
     position:relative;display:grid;place-items:center;pointer-events:none;z-index:0;
   }
   .dpad .diamond{
-    width:62%;aspect-ratio:1;border-radius:22%;
-    transform:rotate(45deg) scale(.96);
-    background:linear-gradient(135deg, #fbfcfd 0%, #c3c6ca 18%, #7a7d82 44%, #4b4d51 58%, #b6b9bd 72%, #e6e8ea 84%, #5b5d61 100%);
-    box-shadow:0 5px 9px rgba(0,0,0,.75), inset 0 0 0 1px rgba(255,255,255,.25);
+    width:60%;aspect-ratio:1;border-radius:20%;
+    transform:rotate(45deg) scale(.98);
+    background:
+      linear-gradient(135deg, #fbfcfd 0%, #c6c9cd 16%, #7e8186 42%, #4c4e52 56%, #b8bbbf 70%, #e8eaec 84%, #5c5e62 100%);
+    box-shadow:0 5px 9px rgba(0,0,0,.75), inset 0 0 0 1px rgba(255,255,255,.22);
   }
   .dpad .hub{
     position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-    width:calc(var(--u)*2.4);height:calc(var(--u)*2.4);border-radius:44%;
-    background:radial-gradient(circle at 40% 32%, #2a2b2e, #0c0d0e 70%);
+    width:calc(var(--u)*2.2);height:calc(var(--u)*2.2);border-radius:42%;
+    background:radial-gradient(circle at 40% 32%, #2a2b2e, #0b0c0d 72%);
     box-shadow:0 1px 2px rgba(0,0,0,.9), inset 0 1px 1px rgba(255,255,255,.12);
   }
 
@@ -540,8 +542,9 @@ function setHint(text) { $("hint").innerHTML = text; }
 
 /* ---------------- vẽ LCD ---------------- */
 let contrast = 50;
-const OFF0 = [206, 218, 200], OFF1 = [188, 202, 182];
-const ON0 = [46, 58, 46], ON1 = [10, 16, 10];
+/* Màu lấy từ ảnh chụp máy thật: nền LCD (213,229,218), mực gần đen. */
+const OFF0 = [217, 231, 220], OFF1 = [199, 216, 202];
+const ON0 = [26, 36, 24], ON1 = [8, 12, 7];
 function mix(a, b, t) {
   return [Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t), Math.round(a[2] + (b[2] - a[2]) * t)];
 }
@@ -585,9 +588,12 @@ function buildKeys(keys) {
     el.setAttribute("aria-label", f.name || (f.face ? f.face.replace(/<[^>]+>/g, "") : k.label));
 
     const lgd = legendHTML(f);
+    const lgdLen = lgd.replace(/<[^>]+>/g, "").length;
+    // .lg luôn có (kể cả rỗng) để mọi nắp phím cao bằng nhau; .face là chữ
+    // trên nắp, đặt trong luồng flex nên không bao giờ bị cắt mất.
     el.innerHTML =
-      (lgd ? '<span class="lg">' + lgd + "</span>" : "") +
-      '<span class="cap">' + (f.face || "") + "</span>";
+      '<span class="lg' + (lgdLen > 9 ? " tighter" : lgdLen > 6 ? " tight" : "") + '">' + lgd + "</span>" +
+      '<span class="cap"><span class="face">' + (f.face || "") + "</span></span>";
 
     const item = { id, ki: k.ki, ko: k.ko, el, face: f };
     attach(el, item);
@@ -603,48 +609,70 @@ function buildKeys(keys) {
   box.appendChild(dp);
 
   $("stKeys").textContent = keys.length + " phím";
+
+  // tự kiểm tra: phím nào lẽ ra có chữ trên nắp mà lại trống?
+  const blank = keyList.filter((it) =>
+    it.face.face && it.el.querySelector(".face") &&
+    it.el.querySelector(".face").textContent.trim() === "");
+  if (blank.length) log("CẢNH BÁO: " + blank.length + " phím thiếu chữ: " + blank.map((b) => b.id).join(" "));
 }
 
-/* Nhấn = press, nhả = release. Nhả sớm hơn 120 ms thì giữ thêm cho firmware
-   kịp quét ma trận phím (bài học từ bản trước). */
-const MIN_HOLD_MS = 120;
-let held = null, heldAt = 0, relTimer = 0;
+/* Nhấn / nhả phím.
+   Máy thật quét ma trận phím theo CHU KỲ CPU, không theo thời gian. Bản trước
+   nhả phím sau 120 ms => nếu lúc đó vòng lặp chưa chạy đủ bước (rAF bị bóp,
+   máy đang boot, tab vừa quay lại…) thì firmware chưa hề thấy phím => "lúc
+   được lúc không". Bây giờ trước khi nhả, ta chạy bù đủ số chu kỳ cho vài lần
+   quét, nên phím nào bấm cũng ăn. */
+const SCAN_CYCLES = 45000;   // ~ 3-6 lần quét ma trận (đo trên ROM thật)
+let heldItem = null, heldEl = null, pressCycles = 0;
 
-function sendPress(k) {
+function pressKey(item, el) {
   if (!session) { log("Chưa nạp ROM — bấm ☰ để nạp rom.bin."); return; }
-  if (k.id === "36,0") { powerCycle(); return; }
-  session.press(k.ki, k.ko);
-  if ($("optVibe").checked && navigator.vibrate) navigator.vibrate(8);
+  if (item.id === "36,0") { powerCycle(); return; }
+  if (heldItem) forceRelease();          // nhả phím cũ trước, tránh kẹt phím
+  heldItem = item; heldEl = el;
+  pressCycles = session.status().cycles;
+  session.press(item.ki, item.ko);
+  if ($("optVibe").checked && navigator.vibrate) { try { navigator.vibrate(8); } catch (_) {} }
 }
-function sendRelease() { if (session) session.release(); }
 
-function attach(el, k) {
+function forceRelease() {
+  if (heldEl) heldEl.classList.remove("down");
+  if (session && heldItem) {
+    const gap = session.status().cycles - pressCycles;
+    if (gap < SCAN_CYCLES) session.step(SCAN_CYCLES - gap);   // đảm bảo đã quét
+    session.release();
+    if (!running) drawLcd(session.render());
+    updateStats();
+  }
+  heldItem = null; heldEl = null;
+}
+
+function attach(el, item) {
   const down = (ev) => {
     ev.preventDefault();
-    if (held) return;
-    held = { el, k };
-    heldAt = Date.now();
-    if (relTimer) { clearTimeout(relTimer); relTimer = 0; }
     el.classList.add("down");
     if (el.setPointerCapture) { try { el.setPointerCapture(ev.pointerId); } catch (_) {} }
-    sendPress(k);
+    pressKey(item, el);
   };
   const up = (ev) => {
     if (ev) ev.preventDefault();
-    if (!held || held.el !== el) return;
-    held = null;
-    el.classList.remove("down");
-    const wait = Math.max(0, MIN_HOLD_MS - (Date.now() - heldAt));
-    if (relTimer) clearTimeout(relTimer);
-    relTimer = setTimeout(() => { relTimer = 0; sendRelease(); }, wait);
+    if (heldEl !== el) return;
+    forceRelease();
   };
   el.addEventListener("pointerdown", down);
   el.addEventListener("pointerup", up);
   el.addEventListener("pointercancel", up);
-  el.addEventListener("pointerleave", (ev) => { if (ev.pointerType === "mouse" && ev.buttons) up(ev); });
   el.addEventListener("lostpointercapture", up);
+  el.addEventListener("pointerleave", (ev) => { if (ev.pointerType === "mouse" && ev.buttons) up(ev); });
   el.addEventListener("contextmenu", (ev) => ev.preventDefault());
+  el.addEventListener("dragstart", (ev) => ev.preventDefault());
 }
+
+/* Nếu con trỏ/finger được nhả ở ngoài phím (hoặc app mất focus) thì vẫn nhả. */
+["pointerup", "pointercancel", "blur", "visibilitychange"].forEach((evName) => {
+  window.addEventListener(evName, () => { if (heldItem) forceRelease(); }, true);
+});
 
 /* ---------------- vòng chạy ---------------- */
 let lastT = 0, fps = 0, frames = 0;
@@ -921,7 +949,6 @@ const DIGIT_ID = {
   "1":"4,22", "2":"11,22", "3":"18,22",
   "0":"4,25",
 };
-let pcEl = null, pcHeldAt = 0;
 window.addEventListener("keydown", (ev) => {
   if (ev.repeat || ev.metaKey || ev.ctrlKey || ev.altKey) return;
   if (document.body.classList.contains("drawer-open")) return;
@@ -930,20 +957,14 @@ window.addEventListener("keydown", (ev) => {
   const k = keyByCoord.get(id);
   if (!k) return;
   ev.preventDefault();
-  if (pcEl) return;
-  pcEl = k.el; pcHeldAt = Date.now();
+  if (heldItem && heldEl === k.el) return;
   k.el.classList.add("down");
-  sendPress(k);
+  pressKey(k, k.el);
 });
-function pcUp() {
-  if (!pcEl) return;
-  const el = pcEl; pcEl = null;
-  el.classList.remove("down");
-  const wait = Math.max(0, MIN_HOLD_MS - (Date.now() - pcHeldAt));
-  setTimeout(() => { if (!held) sendRelease(); }, wait);
-}
-window.addEventListener("keyup", pcUp);
-window.addEventListener("blur", () => { pcUp(); if (held) { held.el.classList.remove("down"); held = null; sendRelease(); } });
+window.addEventListener("keyup", (ev) => {
+  const id = PC_KEYS[ev.key] || DIGIT_ID[ev.key];
+  if (id && heldEl === (keyByCoord.get(id) || {}).el) forceRelease();
+});
 
 /* ---------------- WASM 4 chỗ ---------------- */
 function loadWasmBinary(url) {
@@ -975,19 +996,29 @@ async function bootWasm() {
   window.__casioReady = true;
 }
 
-/* Co giãn chữ theo bề rộng thật của máy (thay cho vw, để đúng cả iPad/desktop). */
-function measure() {
+/* Co giãn máy theo đúng chỗ trống thật của màn hình.
+   Tính bằng JS (không dựa vào svh) để iPhone/iPad/desktop đều vừa khít,
+   không bao giờ bị cắt hàng phím cuối (phím "="). */
+function fit() {
+  const hint = document.querySelector(".hint");
+  const vv = window.visualViewport;
+  const vw = Math.round(vv ? vv.width : window.innerWidth);
+  const vh = Math.round(vv ? vv.height : window.innerHeight);
+  const hintH = hint ? hint.getBoundingClientRect().height : 16;
+  const availH = vh - hintH - 34;          // lề + khoảng cách dưới máy
+  const availW = vw - 92;                  // chừa chỗ cho nút 3 gạch
+  const w = Math.max(168, Math.min(availW, availH * 0.465, 420));
+  document.documentElement.style.setProperty("--calcw", w + "px");
   const calc = $("calc"), keys = $("keys");
-  if (!calc || !keys) return;
-  const w = calc.clientWidth;
-  if (w) calc.style.setProperty("--w", w + "px");
-  const kw = keys.clientWidth;
-  if (kw) keys.style.setProperty("--u", (kw / 43) + "px");
+  if (calc) calc.style.setProperty("--w", (calc.clientWidth || w) + "px");
+  if (keys && keys.clientWidth) keys.style.setProperty("--u", (keys.clientWidth / 43) + "px");
 }
-measure();
-window.addEventListener("resize", measure);
-window.addEventListener("orientationchange", () => setTimeout(measure, 220));
-if (window.ResizeObserver) new ResizeObserver(measure).observe($("calc"));
+fit();
+requestAnimationFrame(fit);
+window.addEventListener("resize", fit);
+window.addEventListener("orientationchange", () => { setTimeout(fit, 60); setTimeout(fit, 320); });
+if (window.visualViewport) window.visualViewport.addEventListener("resize", fit);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setTimeout(fit, 30)).catch(() => {});
 
 drawLcd(new Uint8Array(LW * LH));
 $("stModel").textContent = "chưa nạp ROM";
