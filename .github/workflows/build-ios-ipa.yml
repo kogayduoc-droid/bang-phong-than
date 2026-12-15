@@ -83,6 +83,8 @@ jobs:
           { echo "run $GITHUB_RUN_ID runner $RUNNER_OS $RUNNER_ARCH"; tail -c 9000 /tmp/build.log; } > .ci/last-build.log || true
           git add -f .ci/last-build.log
           git commit -m "ci: last build log [skip ci]" || true
+          git fetch origin "$GITHUB_REF_NAME" || true
+          git rebase "origin/$GITHUB_REF_NAME" || git rebase --abort || true
           git push origin "HEAD:$GITHUB_REF_NAME" || true
 
       - name: Verify IPA structure
