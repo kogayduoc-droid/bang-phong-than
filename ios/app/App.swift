@@ -13,7 +13,6 @@
 
 import UIKit
 import WebKit
-import UniformTypeIdentifiers
 
 // MARK: - Phuc vu file trong bundle qua casio://
 
@@ -75,53 +74,14 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
     }
 }
 
-// MARK: - Chon file (rom.bin / game .bin) cho <input type=file>
-
-/// WKWebView KHONG tu mo hop thoai chon file: phai tu implement
-/// `webView(_:runOpenPanelWith:...)`. Khong co phan nay thi bam "Nạp rom.bin"
-/// trong app iOS se khong lam gi ca.
-final class OpenPanelDelegate: NSObject, UIDocumentPickerDelegate {
-    private var completion: (([URL]?) -> Void)?
-
-    func begin(from vc: UIViewController,
-               allowsMultiple: Bool,
-               completion: @escaping ([URL]?) -> Void) {
-        self.completion = completion
-        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.data, .item], asCopy: true)
-        picker.allowsMultipleSelection = allowsMultiple
-        picker.delegate = self
-        vc.present(picker, animated: true)
-    }
-
-    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-        let fm = FileManager.default
-        let tmp = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
-        var out: [URL] = []
-        for url in urls {
-            let dst = tmp.appendingPathComponent(url.lastPathComponent)
-            try? fm.removeItem(at: dst)
-            if (try? fm.copyItem(at: url, to: dst)) != nil { out.append(dst) }
-        }
-        completion?(out.isEmpty ? nil : out)
-        completion = nil
-    }
-
-    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
-        completion?(nil)
-        completion = nil
-    }
-}
-
 // MARK: - Man hinh chinh: WKWebView toan man hinh
 
-final class EmuViewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
-    private let openPanel = OpenPanelDelegate()
+final class EmuViewController: UIViewController, WKNavigationDelegate {
     private var webView: WKWebView!
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        // Nen sang cho khop giao dien may tinh (play.html)
-        view.backgroundColor = UIColor(red: 233.0 / 255.0, green: 237.0 / 255.0, blue: 242.0 / 255.0, alpha: 1.0)
+        view.backgroundColor = UIColor(red: 15.0 / 255.0, green: 23.0 / 255.0, blue: 42.0 / 255.0, alpha: 1.0)
 
         let config = WKWebViewConfiguration()
         config.allowsInlineMediaPlayback = true
@@ -138,7 +98,6 @@ final class EmuViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
 
         webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = self
-        webView.uiDelegate = self
         webView.isOpaque = false
         webView.backgroundColor = .clear
         webView.scrollView.backgroundColor = .clear
@@ -156,15 +115,7 @@ final class EmuViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         }
     }
 
-    override var preferredStatusBarStyle: UIStatusBarStyle { .darkContent }
-
-    // Mo hop thoai chon file khi web goi <input type=file>
-    func webView(_ webView: WKWebView,
-                 runOpenPanelWith parameters: WKOpenPanelParameters,
-                 initiatedByFrame frame: WKFrameInfo,
-                 completionHandler: @escaping ([URL]?) -> Void) {
-        openPanel.begin(from: self, allowsMultiple: parameters.allowsMultipleSelection, completion: completionHandler)
-    }
+    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         showError("Không mở được play.html", error)
