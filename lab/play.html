@@ -131,10 +131,25 @@
     transition:opacity .05s linear;
   }
   .key.down .cap{opacity:1;background:rgba(255,255,255,.24)}
+  .key .cap .face{display:none}          /* bấm chỉ loé sáng, KHÔNG hiện chữ */
   .key.round .cap,.key.arrow .cap{border-radius:50%}
   .key.num .cap,.key.del .cap,.key.ac .cap{border-radius:9px}
 
   .hint{display:none}
+
+  /* ô nhập hex trong drawer */
+  .dr-inp{
+    flex:0 0 84px;height:34px;border-radius:9px;
+    border:1px solid rgba(255,255,255,.16);background:#0d1117;color:#e6edf3;
+    font:13px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    text-align:center;padding:0 6px;
+  }
+  .dr-hex{
+    width:100%;margin-top:8px;border-radius:9px;resize:vertical;
+    border:1px solid rgba(255,255,255,.16);background:#0d1117;color:#e6edf3;
+    font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    padding:8px;letter-spacing:.02em;
+  }
 
   /* nút ☰ trên thanh trên */
   .hamburger{
@@ -242,9 +257,9 @@
 
   <footer class="bar bottom">
     <button class="btn" id="barRom" type="button">Nạp ROM</button>
-    <button class="btn" id="barGame" type="button">Chạy game</button>
+    <button class="btn" id="barLauncher" type="button">Launcher</button>
+    <button class="btn" id="barRam" type="button">RAM</button>
     <button class="btn" id="barOn" type="button">ON</button>
-    <button class="btn" id="barLog" type="button">Log</button>
   </footer>
 
   <p class="hint" id="hint" hidden></p>
@@ -285,15 +300,27 @@
     </div>
 
     <div class="dr-sec">
-      <h3>Game</h3>
+      <h3>Launcher &amp; RAM</h3>
       <div class="dr-row">
-        <label class="btn wide">🎮 Nạp game .bin / .hex
-          <input type="file" id="gameFile" accept=".bin,.hex,.txt,.rom" hidden>
-        </label>
-        <button class="btn" id="btnSample">Mẫu Flappy</button>
-        <button class="btn primary" id="btnLaunch" disabled>⚡ Chạy game</button>
+        <button class="btn primary" id="btnLauncher">🚀 Chạy launcher</button>
+        <button class="btn" id="btnRam">🧠 Chỉnh sửa RAM</button>
       </div>
-      <p class="dr-note" id="gameInfo">Payload RAM tối đa <b>1022 byte</b> (launcher PDF chỉ copy 0x3FE byte).</p>
+      <p class="dr-note" id="launcherInfo">Chạy payload đang có trong RAM tại <b>0xE9E0</b> (giữ phím <b>=</b> để firmware nhảy vào).</p>
+
+      <div id="ramPanel" hidden>
+        <div class="dr-row" style="margin-top:8px">
+          <input class="dr-inp" id="ramAddr" value="E9E0" maxlength="4" spellcheck="false" aria-label="Địa chỉ RAM (hex)">
+          <button class="btn" id="ramRead">Đọc</button>
+          <button class="btn" id="ramPrev">◀</button>
+          <button class="btn" id="ramNext">▶</button>
+        </div>
+        <textarea class="dr-hex" id="ramHex" rows="3" spellcheck="false" aria-label="Byte RAM dạng hex"></textarea>
+        <div class="dr-row">
+          <button class="btn primary" id="ramWrite">Ghi vào RAM</button>
+          <button class="btn" id="ramSample">Payload mẫu</button>
+        </div>
+        <p class="dr-note">Hex từng byte, cách nhau bằng dấu cách. Địa chỉ tính theo hex (không cần 0x).</p>
+      </div>
     </div>
 
     <div class="dr-sec">
@@ -413,7 +440,7 @@ const img = ctx.createImageData(LW, LH);
 let session = null;
 let keyList = [];          // [{id, ki, ko, el}]
 let keyByCoord = new Map();
-let gameBytes = null;
+
 let running = false;
 let rafId = 0;
 let booting = false;
@@ -589,6 +616,9 @@ function forceRelease() {
     const gap = session.status().cycles - pressCycles;
     if (gap < SCAN_CYCLES) session.step(SCAN_CYCLES - gap);   // đảm bảo đã quét
     session.release();
+    // Sau khi nhả phải chạy thêm vài chu kỳ để firmware QUÉT thấy phím đã nhả.
+    // Thiếu bước này thì bấm nhanh liên tiếp (nhất là cùng một phím) sẽ mất phím.
+    session.step(SCAN_CYCLES);
     if (!running) drawLcd(session.render());
     updateStats();
   }
@@ -767,74 +797,100 @@ $("romFile").addEventListener("change", async (e) => {
   await bootWithRom(buf);
 });
 
-$("gameFile").addEventListener("change", async (e) => {
-  const f = e.target.files[0];
-  if (!f) return;
-  const buf = new Uint8Array(await f.arrayBuffer());
-  e.target.value = "";
-  const isHex = /\.(hex|txt)$/i.test(f.name);
-  if (isHex) {
-    gameBytes = parseHex(new TextDecoder().decode(buf));
-  } else {
-    gameBytes = buf;
-  }
-  log("Đã nạp game «" + f.name + "» " + gameBytes.length.toLocaleString("vi-VN") + " byte");
-  // File lớn đúng bội số 64 KB rất có thể là ROM chứ không phải payload RAM.
-  updateGameInfo(f.name);
-});
+/* ---------------- launcher ---------------- */
+const PAYLOAD_ORG = 0xE9E0;    // nơi launcher PDF copy payload (xem runner.js)
+const PAYLOAD_MAX = 0x3FE;     // 1022 byte
 
-function updateGameInfo(name) {
-  const info = $("gameInfo");
-  const n = gameBytes ? gameBytes.length : 0;
-  $("btnLaunch").disabled = !(session && gameBytes && n > 0 && n <= 1022);
-
-  if (!gameBytes) {
-    info.innerHTML = "Payload RAM tối đa <b>1022 byte</b> (launcher PDF chỉ copy 0x3FE byte).";
-    return;
-  }
-  if (n > 1022) {
-    const romLike = n >= 0x10000 && n % 0x10000 === 0;
-    info.innerHTML =
-      '<span class="warn">' + n.toLocaleString("vi-VN") + " byte — quá lớn so với payload RAM (≤ 1022 byte).</span>" +
-      (romLike
-        ? "<br>Kích thước đúng bội số 64 KB → nhiều khả năng đây là <b>ROM/firmware</b>. " +
-          '<button class="btn" id="btnAsRom" style="margin-top:8px">📦 Nạp file này làm ROM</button>'
-        : "<br>Payload phải là chuỗi ROP ≤ 1022 byte.");
-    if (romLike) {
-      $("btnAsRom").addEventListener("click", async () => {
-        await bootWithRom(gameBytes);
-        closeDrawer();
-      });
-    }
-    return;
-  }
-  info.innerHTML = '<span class="ok">✓ payload ' + n + " byte</span>" + (name ? " · " + name : "") + " — bấm Chạy game.";
-  log("Payload hợp lệ (" + n + " byte).");
+function payloadFromRam() {
+  if (!session) return null;
+  let end = PAYLOAD_MAX;
+  while (end > 0 && session.peek(PAYLOAD_ORG + end - 1) === 0) end--;
+  if (!end) return null;
+  const bytes = new Uint8Array(end);
+  for (let i = 0; i < end; i++) bytes[i] = session.peek(PAYLOAD_ORG + i);
+  return bytes;
 }
 
-$("btnSample").addEventListener("click", () => {
-  gameBytes = parseHex(SAMPLE_HEX);
-  log("Đã nạp payload mẫu Flappy " + gameBytes.length + " byte");
-  updateGameInfo("Flappy (mẫu)");
-});
-
-$("btnLaunch").addEventListener("click", () => {
-  if (!session || !gameBytes) return;
+function runLauncher() {
+  if (!session) { log("Chưa nạp ROM — bấm ☰ → Nạp rom.bin."); openDrawer(); return; }
+  const bytes = payloadFromRam();
+  if (!bytes) {
+    log("RAM 0xE9E0 đang trống — dùng “Chỉnh sửa RAM” để nạp payload trước.");
+    openDrawer();
+    return;
+  }
   const wasRunning = running;
   stopLoop();
   try {
-    log("Chạy launcher: payload → 0xE9E0, launcher → 0xD180, giữ phím = …");
-    const res = session.launch(gameBytes);
+    log("Chạy launcher: payload " + bytes.length + " byte @0xE9E0, launcher → 0xD180, giữ phím = …");
+    const res = session.launch(bytes);
     log(res.launched
-      ? "Launcher chạy ✓ (D139=1). Game bắt đầu — bấm ▲ để chim bay lên."
+      ? "Launcher chạy ✓ (D139=" + res.d139 + ")."
       : "Launcher KHÔNG chạy (D139=" + res.d139 + "). Kiểm tra ROM đúng fx-580VN X CY-298A?");
-    if (res.launched) startLoop(); else if (wasRunning) startLoop();
+    if (res.launched || wasRunning) startLoop();
     updateStats();
-    closeDrawer();
   } catch (err) {
-    log("Lỗi chạy game: " + err.message);
+    log("Lỗi launcher: " + err.message);
     if (wasRunning) startLoop();
   }
+}
+
+$("btnLauncher").addEventListener("click", () => { runLauncher(); });
+
+/* ---------------- chỉnh sửa RAM ---------------- */
+const ramAddr = $("ramAddr"), ramHex = $("ramHex"), ramPanel = $("ramPanel");
+let ramCursor = PAYLOAD_ORG;
+
+function hex4(n) { return (n & 0xffff).toString(16).toUpperCase().padStart(4, "0"); }
+
+function ramReadAt(addr) {
+  if (!session) { log("Chưa nạp ROM."); return; }
+  ramCursor = addr & 0xffff;
+  ramAddr.value = hex4(ramCursor);
+  const out = [];
+  for (let i = 0; i < 32; i++) out.push(session.peek(ramCursor + i).toString(16).padStart(2, "0"));
+  ramHex.value = out.join(" ");
+  log("Đọc RAM " + hex4(ramCursor) + " (“" + out.slice(0, 8).join(" ") + " …”).");
+}
+
+function ramWriteAt(addr, text) {
+  if (!session) { log("Chưa nạp ROM."); return; }
+  const bytes = (text.match(/[0-9a-fA-F]{1,2}/g) || []).map((x) => parseInt(x, 16));
+  if (!bytes.length) { log("Không có byte hex nào để ghi."); return; }
+  let n = 0;
+  while (n < bytes.length && n < 0x400) {
+    session.emu.poke_data((addr + n) & 0xffff, bytes[n] & 0xff);
+    n++;
+  }
+  log("Đã ghi " + n + " byte vào RAM " + hex4(addr) + ".");
+  if (!running) drawLcd(session.render());
+}
+
+$("btnRam").addEventListener("click", () => {
+  ramPanel.hidden = !ramPanel.hidden;
+  $("btnRam").classList.toggle("primary", !ramPanel.hidden);
+  if (!ramPanel.hidden) ramReadAt(ramCursor);
+});
+
+$("ramRead").addEventListener("click", () => {
+  const v = parseInt((ramAddr.value || "").replace(/^0x/i, ""), 16);
+  if (Number.isNaN(v)) return log("Địa chỉ không hợp lệ (hex).");
+  ramReadAt(v);
+});
+$("ramPrev").addEventListener("click", () => ramReadAt(ramCursor - 32));
+$("ramNext").addEventListener("click", () => ramReadAt(ramCursor + 32));
+$("ramSample").addEventListener("click", () => {
+  if (!session) { log("Chưa nạp ROM — bấm ☰ → Nạp rom.bin trước."); return; }
+  const bytes = parseHex(SAMPLE_HEX);
+  ramWriteAt(PAYLOAD_ORG, Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join(" "));
+  ramReadAt(PAYLOAD_ORG);
+  log("Đã nạp payload mẫu " + bytes.length + " byte vào 0xE9E0 — bấm Launcher để chạy.");
+});
+
+$("ramWrite").addEventListener("click", () => {
+  const v = parseInt((ramAddr.value || "").replace(/^0x/i, ""), 16);
+  if (Number.isNaN(v)) return log("Địa chỉ không hợp lệ (hex).");
+  ramWriteAt(v, ramHex.value);
 });
 
 /* ---------------- drawer ---------------- */
@@ -853,9 +909,9 @@ function closeDrawer() {
 (function wireBars() {
   const on = (id, fn) => { const b = $(id); if (b) b.addEventListener("click", fn); };
   on("barRom", () => { const f = $("romFile"); if (f) f.click(); });
-  on("barGame", () => { const f = $("btnLaunch"); if (f) f.click(); });
+  on("barLauncher", () => runLauncher());
+  on("barRam", () => { openDrawer(); if (ramPanel.hidden) $("btnRam").click(); });
   on("barOn", () => { if (typeof powerCycle === "function") powerCycle(); });
-  on("barLog", () => openDrawer());
 })();
 
 $("btnMenu").addEventListener("click", () => {

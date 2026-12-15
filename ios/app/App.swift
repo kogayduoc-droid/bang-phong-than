@@ -82,8 +82,10 @@ final class EmuViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        // Nen sang cho khop giao dien may tinh fx-580VN X (play.html)
-        view.backgroundColor = UIColor(red: 233.0 / 255.0, green: 237.0 / 255.0, blue: 242.0 / 255.0, alpha: 1.0)
+        // Nen toi: trung mau thanh tinh nang cua play.html. Truoc day de mau
+        // sang nen luc app mo lai (web process bi iOS kill) se lo ra mot man
+        // hinh TRANG truoc khi trang kip ve.
+        view.backgroundColor = UIColor(red: 58.0 / 255.0, green: 59.0 / 255.0, blue: 62.0 / 255.0, alpha: 1.0)
 
         let config = WKWebViewConfiguration()
         config.allowsInlineMediaPlayback = true
@@ -113,12 +115,31 @@ final class EmuViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             webView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
 
-        if let url = URL(string: "casio://local/play.html") {
-            webView.load(URLRequest(url: url))
+        loadStartPage()
+    }
+
+    /// Mo trang chinh (goi ca khi web content process bi iOS giet luc app
+    /// chay nen => khong con man hinh trang khi mo lai).
+    private func loadStartPage() {
+        guard let url = URL(string: "casio://local/play.html") else { return }
+        webView.load(URLRequest(url: url))
+    }
+
+    /// iOS co the kill WebKit content process khi app o nen lau. Neu khong bat
+    /// su kien nay, quay lai app se chi thay mot khung TRANG.
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        loadStartPage()
+    }
+
+    /// Quay lai foreground ma trang khong con noi dung => tai lai.
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        if webView.url == nil {
+            loadStartPage()
         }
     }
 
-    override var preferredStatusBarStyle: UIStatusBarStyle { .darkContent }
+    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
 
     // WKWebView khong tu mo hop thoai chon file: phai tu lam.
     // SDK moi (iOS 18.4+) danh dau WKOpenPanelParameters la 18.4+, nen phai co

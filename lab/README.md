@@ -180,3 +180,28 @@ Trên ảnh chỉ có hai lớp vô hình:
 
 Đổi ảnh khác: thay `lab/face.png` giữ tỉ lệ 828 × 1396 rồi đo lại `HIT`
 (script dò nắp phím nằm trong lịch sử commit).
+
+## Phím, launcher, RAM
+
+- **Bấm nhanh liên tiếp**: sau khi nhả phím, `forceRelease()` chạy thêm
+  `SCAN_CYCLES` bước để firmware kịp **quét thấy trạng thái nhả** rồi mới bấm
+  phím kế tiếp. Thiếu bước này thì bấm dồn (nhất là cùng một phím) sẽ mất phím.
+- **Không hiện chữ khi bấm**: `.cap .face{display:none}` — nắp phím chỉ loé sáng
+  24% rồi tắt, không bao giờ vẽ chữ đè lên ảnh.
+- **Launcher** (`#btnLauncher`, thanh dưới "Launcher"): đọc payload đang có trong
+  RAM tại `0xE9E0` (tối đa 1022 byte), đưa qua `Session.launch()` — launcher PDF
+  vào `0xD180`, giữ `=` để firmware copy sang `0xD730` và nhảy vào payload.
+- **Chỉnh sửa RAM** (`#btnRam`, thanh dưới "RAM"): đọc/ghi trực tiếp RAM bằng
+  `emu.peek_data` / `emu.poke_data` — nhập địa chỉ hex, xem 32 byte, sửa rồi
+  "Ghi vào RAM"; nút "Payload mẫu" nạp sẵn payload Flappy vào `0xE9E0`.
+- Mục **Game** (nạp file .bin/.hex) đã bỏ theo yêu cầu.
+
+## Chống màn hình trắng khi mở lại app
+
+`ios/app/App.swift`:
+- nền `view.backgroundColor` đổi sang `#3a3b3e` (trước là màu sáng → lộ trắng);
+- thêm `webViewWebContentProcessDidTerminate` → **tải lại** `casio://local/play.html`
+  (iOS hay kill WebKit content process khi app ở nền lâu, đây chính là nguyên
+  nhân màn hình trắng);
+- `viewDidAppear` tải lại nếu `webView.url == nil`;
+- status bar dùng chữ sáng (`.lightContent`).
