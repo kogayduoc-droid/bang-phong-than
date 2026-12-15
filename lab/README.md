@@ -6,7 +6,8 @@ App Store, không kèm ROM**:
 | Trang | Việc |
 |---|---|
 | `index.html` | CASIO LAB: hex editor, disassembler nX-U8, mini CPU, sprite viewer |
-| `play.html` | **CASIO EMU**: chạy **emulator nX-U8/100 thật** (casio-emu-rs WASM) để nạp ROM của bạn rồi chạy ROP payload |
+| `play.html` | **Máy tính fx-580VN X**: giao diện dựng lại theo máy thật (thân carbon, viền bạc, LCD, đủ 50 phím + chữ in phụ vàng/đỏ), nút **☰** ở cạnh mở bảng tính năng — nạp ROM, nạp game, chạy ROP payload |
+| `debug.html` | Trang kỹ thuật của emulator: D139, RAM, chạy từng khối, nhật ký |
 
 ```bash
 cd lab && python3 -m http.server 8080 --bind 0.0.0.0
@@ -23,6 +24,21 @@ Mở `http://<ip>:8080` trên iPhone (cùng Wi-Fi), hoặc dùng link preview.
 Đây là cách "port lên iOS" không cần build native: một PWA chạy trong WebKit của
 iOS, thêm được vào màn hình chính, dùng được offline, và quan trọng nhất — **cùng
 một engine với bản desktop** (casio-emu-rs biên dịch sang WebAssembly).
+
+## Giao diện `play.html` (máy thật)
+
+- Thân máy đen vân carbon, viền bạc, logo **CASIO / fx-580VN X / CLASSWIZ**, LCD xanh nhạt.
+- **50 phím** đặt đúng lưới 43×28 của bảng phím emulator (`key_table_json`), mỗi phím in
+  đúng mặt phím thật + chữ in phụ **vàng (SHIFT) / đỏ (ALPHA) / xanh** như máy.
+  Bảng `FACES` trong `play.html` khoá theo `"x0,y0"` nên vị trí và mã phím (`ki/ko`)
+  luôn khớp, kể cả khi tên key trong WASM khác.
+- **Nút 3 gạch (☰)** bám cạnh trái máy: mở drawer tính năng — trạng thái (PC/SP/fps),
+  nạp ROM, nạp game, chạy game, ON/khởi động lại, tương phản LCD, toàn màn hình, nhật ký.
+- Nạp ROM xong máy **tự chạy liên tục** như máy thật: bấm phím là thấy kết quả trên LCD.
+- Chữ tự co theo bề rộng máy (`measure()` đặt `--w`/`--u`), nên hiển thị đúng trên
+  iPhone, iPad và desktop.
+- File game lớn (bội số 64 KB, ví dụ 256 KB) được nhận diện là **ROM** chứ không phải
+  payload RAM và có nút *Nạp file này làm ROM*; header MacBinary 128 byte được tự bỏ.
 
 ## Chạy game RAM trên `play.html`
 
@@ -103,6 +119,7 @@ Cùng các API gốc: `step(n)`, `press(ki,ko)`, `release()`, `render()`, `reset
 node lab/selftest.js                               # 22 test (lab: hex, disasm, sprite…)
 node lab/emu/runner.test.mjs                       # 11 test không cần ROM
 CASIO_ROM=/duong/dan/rom.bin node lab/emu/runner.test.mjs   # 23 test với ROM thật
+node --experimental-vm-modules lab/ui.test.mjs      # 23 test giao diện (50 phím, ☰, drawer…)
 ```
 
 ## Giới hạn (nói thẳng)
