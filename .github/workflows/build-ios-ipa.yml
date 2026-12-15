@@ -70,19 +70,7 @@ jobs:
           IOS_SIGN_IDENTITY: ${{ secrets.IOS_SIGN_IDENTITY }}
           IOS_APP_VERSION: "1.0"
           IOS_BUILD_NUMBER: ${{ github.run_number }}
-        run: bash ios/build-ipa.sh 2>&1 | tee /tmp/build.log
-
-      - name: Ghi log build khi lỗi (tạm, để xem trong repo)
-        if: failure()
-        run: |
-          set -x
-          git config user.name  "ci-debug"
-          git config user.email "ci-debug@users.noreply.github.com"
-          mkdir -p .ci
-          tail -c 8000 /tmp/build.log > .ci/last-build.log || echo "khong co log" > .ci/last-build.log
-          git add -f .ci/last-build.log
-          git commit -m "ci: last build log [skip ci]" || true
-          git push origin "HEAD:$GITHUB_REF_NAME" || true
+        run: bash ios/build-ipa.sh
 
       - name: Verify IPA structure
         run: |
