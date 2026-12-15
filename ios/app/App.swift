@@ -76,12 +76,14 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
 
 // MARK: - Man hinh chinh: WKWebView toan man hinh
 
-final class EmuViewController: UIViewController, WKNavigationDelegate {
+final class EmuViewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
     private var webView: WKWebView!
+    private var pendingOpenPanel: (([URL]?) -> Void)?
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = UIColor(red: 15.0 / 255.0, green: 23.0 / 255.0, blue: 42.0 / 255.0, alpha: 1.0)
+        // Nen sang cho khop giao dien may tinh fx-580VN X (play.html)
+        view.backgroundColor = UIColor(red: 233.0 / 255.0, green: 237.0 / 255.0, blue: 242.0 / 255.0, alpha: 1.0)
 
         let config = WKWebViewConfiguration()
         config.allowsInlineMediaPlayback = true
@@ -98,6 +100,7 @@ final class EmuViewController: UIViewController, WKNavigationDelegate {
 
         webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = self
+        webView.uiDelegate = self
         webView.isOpaque = false
         webView.backgroundColor = .clear
         webView.scrollView.backgroundColor = .clear
@@ -115,7 +118,20 @@ final class EmuViewController: UIViewController, WKNavigationDelegate {
         }
     }
 
-    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+    override var preferredStatusBarStyle: UIStatusBarStyle { .darkContent }
+
+    // WKWebView khong tu mo hop thoai chon file: phai tu lam.
+    // Khong co phan nay thi bam "Nạp rom.bin" trong app iOS se khong lam gi.
+    func webView(_ webView: WKWebView,
+                 runOpenPanelWith parameters: WKOpenPanelParameters,
+                 initiatedByFrame frame: WKFrameInfo,
+                 completionHandler: @escaping ([URL]?) -> Void) {
+        pendingOpenPanel = completionHandler
+        let picker = UIDocumentPickerViewController(documentTypes: ["public.data"], in: .import)
+        picker.allowsMultipleSelection = parameters.allowsMultipleSelection
+        picker.delegate = self
+        present(picker, animated: true)
+    }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         showError("Không mở được play.html", error)
@@ -130,6 +146,28 @@ final class EmuViewController: UIViewController, WKNavigationDelegate {
         let alert = UIAlertController(title: "CASIO EMU", message: msg, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "OK", style: .default))
         present(alert, animated: true)
+    }
+}
+
+// MARK: - Chon file tu Files
+
+extension EmuViewController: UIDocumentPickerDelegate {
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        let fm = FileManager.default
+        let tmp = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+        var out: [URL] = []
+        for url in urls {
+            let dst = tmp.appendingPathComponent(url.lastPathComponent)
+            try? fm.removeItem(at: dst)
+            if (try? fm.copyItem(at: url, to: dst)) != nil { out.append(dst) }
+        }
+        pendingOpenPanel?(out.isEmpty ? nil : out)
+        pendingOpenPanel = nil
+    }
+
+    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+        pendingOpenPanel?(nil)
+        pendingOpenPanel = nil
     }
 }
 
