@@ -100,7 +100,7 @@ final class EmuViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
           if (location.protocol === 'casio:') return;
           var a = document.createElement('a');
           a.href = 'casio://local/play.html';
-          a.textContent = '\u2630';
+          a.textContent = String.fromCharCode(9776);
           a.setAttribute('aria-label', 'Ban cai san');
           a.style.cssText = 'position:fixed;right:10px;bottom:16px;width:40px;height:40px;' +
             'display:flex;align-items:center;justify-content:center;border-radius:50%;' +
