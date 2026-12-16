@@ -1,0 +1,9 @@
+CasioEmuMsvc — WebAssembly core build
+source  : https://github.com/telecomadm1145/CasioEmuMsvc
+commit  : 9f214ed7800fc8ef64dc7f8b89a5191202f09564
+built   : 2026-12-16T11:41:55Z
+license : GPL-3.0
+-rw-r--r-- 1 runner runner  365358 Dec 16 11:41 CasioEmuCore.data
+-rw-r--r-- 1 runner runner  236244 Dec 16 11:41 CasioEmuCore.js
+-rwxr-xr-x 1 runner runner 2776235 Dec 16 11:41 CasioEmuCore.wasm
+-rw-r--r-- 1 runner runner     197 Dec 16 11:41 VERSION.txt
