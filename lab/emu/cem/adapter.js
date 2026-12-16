@@ -33,6 +33,23 @@ const MIN_GAP = 50;     // ms — nghỉ giữa hai phím để firmware thấy 
 let MOD = null;
 let LOADING = null;
 
+/** Tải file nhị phân bằng XHR (WKWebView không cho fetch với scheme riêng). */
+function xhrBinary(url) {
+  return new Promise((resolve, reject) => {
+    try {
+      const x = new XMLHttpRequest();
+      x.open("GET", url, true);
+      x.responseType = "arraybuffer";
+      x.onload = () => {
+        if (x.status === 200 || (x.status === 0 && x.response)) resolve(x.response);
+        else reject(new Error("HTTP " + x.status + " cho " + url));
+      };
+      x.onerror = () => reject(new Error("không đọc được " + url));
+      x.send();
+    } catch (e) { reject(e); }
+  });
+}
+
 /** Nạp module WASM (một lần). `opts.wasmBinary` để chạy trong app không cần fetch. */
 export async function loadCore(opts = {}) {
   if (MOD) return MOD;
@@ -58,7 +75,21 @@ export async function loadCore(opts = {}) {
       print: (t) => console.log("[cem]", t),
       printErr: (t) => console.log("[cem]", t),
     };
-    if (opts.wasmBinary) arg.wasmBinary = opts.wasmBinary;
+    if (opts.wasmBinary) {
+      arg.wasmBinary = opts.wasmBinary;
+    } else if (!isNode) {
+      // WKWebView + scheme riêng không cho `fetch()`; XHR thì được (như lõi cũ).
+      arg.wasmBinary = await xhrBinary(base + "CasioEmuCore.wasm");
+    }
+    if (opts.data) {
+      arg.getPreloadedPackage = () => opts.data;
+    } else if (!isNode) {
+      // File .data (font GUI) — tải sẵn bằng XHR rồi đưa vào, khỏi phụ thuộc fetch.
+      try {
+        const data = await xhrBinary(base + "CasioEmuCore.data");
+        arg.getPreloadedPackage = () => data;
+      } catch (_) { /* không có .data cũng chạy */ }
+    }
     const m = await factory(arg);
     if (!m || !m._casioemu_core_init_real_rom) throw new Error("module cem thiếu hàm core");
     return m;

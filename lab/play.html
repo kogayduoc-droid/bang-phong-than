@@ -1314,7 +1314,7 @@ async function detectModel(rom) {
       await sess.reset();
       await sess.boot(2000000, 250000);
       const score = lcdScore(sess);
-      log("Thử " + id + ": LCD " + score + " điểm sáng.");
+      log("Thử " + id + ": LCD " + score + " điểm sáng (" + (coreKind === "cem" ? "lõi mượt" : "lõi cũ") + ").");
       if (!best || score > best.score) best = { id, session: sess, score, code };
       if (guess && id === guess) break;        // đúng mã máy -> chốt luôn
       if (!guess && score > 40) break;         // không có mã: chọn model hiện rõ màn hình
