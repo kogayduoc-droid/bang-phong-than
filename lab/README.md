@@ -299,3 +299,25 @@ sandbox để thử thật, nên phần này không còn là phỏng đoán:
   hình đổi; với ROM 580 nó xác nhận đúng (ki=4, ko=1 ⇒ phím 7).
 * ROM 1 MiB **không** nằm trong repo (bản quyền của Casio); đường dẫn Dropbox
   của người dùng: `/fx-880BTG.bin`.
+
+## Lõi thay thế cho máy 880: CasioEmuMsvc (WASM) — đã kiểm chứng
+
+Lõi `casio-emu-rs` chỉ đẩy được **một** lần ngắt bàn phím cho firmware CW ii. Lõi
+[`telecomadm1145/CasioEmuMsvc`](https://github.com/telecomadm1145/CasioEmuMsvc)
+(GPL-3.0, C++) thì chạy đúng dòng này. Vì sandbox không tải được release asset
+của GitHub, `lab/emu/cem/` là bản **tự dựng trong CI của repo này**:
+
+* Workflow: `.github/workflows/build-cem-core.yml` — clone repo lõi (commit ghim
+  trong `lab/emu/cem/VERSION.txt`), cài emsdk, `-DCASIOEMU_CORE_WEB=ON`, rồi
+  commit `CasioEmuCore.js/.wasm/.data` (≈3,4 MB) vào repo để `git pull` là có.
+* Chạy thử: `CASIO_ROM_880=/tmp/rom880.bin node lab/emu/cem/demo880.mjs`.
+* Kết quả với ROM thật của người dùng (đã kiểm 2026-12-16):
+  `EY-023 B (8113)` — checksum firmware khớp; boot ra **HOME** của 880
+  (`lab/proof/cem-880-home.png`); **mỗi lần bấm phím đều ăn** (RIGHT đổi ô chọn,
+  vào Spreadsheet gõ `12+22`, EXE ⇒ ô A1 = **34**) —
+  `lab/proof/cem-880-typed.png`, `lab/proof/cem-880-answer.png`.
+* Cách gửi phím: `casioemu_core_button_event(kiko, 1/0)` với
+  `kiko = (log2(ko) << 4) | log2(ki)` — cùng hệ với `KEY880` trong `play.html`.
+* Khung hình: `update_frame()` rồi đọc RGBA ở `frame_ptr()` (192×63, alpha =
+  độ đậm mực; camera đã trộn hai lớp 1/3 + 2/3 như máy thật).
+* Chưa nhúng vào app: đây mới là bước kiểm chứng. Máy 880 vẫn đang dùng lõi cũ.
