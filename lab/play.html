@@ -446,9 +446,10 @@
     </div>
 
     <div class="dr-sec" id="probeRow">
-      <h3>Công cụ 880</h3>
+      <h3>Máy 880</h3>
+      <div class="dr-row"><button class="btn wide" id="skinBtn">🖼️ Dùng mặt máy 880 với ROM 580</button></div>
       <div class="dr-row"><button class="btn wide" id="probeOpen">🔎 Dò mã phím 880</button></div>
-      <p class="dr-note">Lõi chỉ có bảng mã của 580VN X. Dùng công cụ này để tìm mã đúng cho từng phím 880 (lưu trên máy).</p>
+      <p class="dr-note">Lõi giả lập hiện chỉ chạy đúng fx-580VN X. Chọn “Dùng mặt máy 880 với ROM 580” để có giao diện 880 mà phím và phép tính vẫn chạy. Nút dò mã chỉ cần khi lõi chạy được ROM 880.</p>
     </div>
 
     <div class="dr-sec">
@@ -704,6 +705,24 @@ const HIT880 = {
 };
 /* Nhãn phím 880 -> nhãn phím trong bảng mã của lõi (hiện chỉ có bảng của 580).
    null = lõi chưa có mã cho phím này (bấm sẽ báo trong nhật ký). */
+/* KEY880 — mã phím THẬT của dòng ClassWiz II (ki/ko), lấy từ bảng CW2 của
+   lõi (src/cw2_keys.inc) rồi đối chiếu vị trí từng phím trên ảnh mặt máy 880
+   của người dùng (48/48 khớp, sai lệch tâm < 1,3% kích thước bàn phím).
+   Dùng khi lõi thật sự đang chạy ROM 880. */
+const KEY880 = {
+  "ON": [0x00, 0x00], "HOME": [0x80, 0x02], "UP": [0x80, 0x08], "TOOLS-UP": [0x80, 0x20],
+  "TOOLS-DN": [0x40, 0x20], "SETTINGS": [0x40, 0x01], "UNDO": [0x40, 0x02], "LEFT": [0x40, 0x04],
+  "OK": [0x40, 0x08], "RIGHT": [0x40, 0x10], "DOWN": [0x20, 0x08], "SHIFT": [0x20, 0x01],
+  "VARIABLE": [0x20, 0x02], "FUNCTION": [0x20, 0x04], "CATALOG": [0x20, 0x10], "TOOLS": [0x20, 0x20],
+  "x-var": [0x10, 0x01], "a/b": [0x10, 0x02], "sqrt": [0x10, 0x04], "x2": [0x10, 0x08],
+  "log": [0x10, 0x10], "ln": [0x10, 0x20], "Ans": [0x08, 0x01], "sin": [0x08, 0x02],
+  "cos": [0x08, 0x04], "tan": [0x08, 0x08], "(": [0x08, 0x10], ")": [0x08, 0x20],
+  "7": [0x04, 0x01], "8": [0x04, 0x02], "9": [0x04, 0x04], "DEL": [0x04, 0x08], "AC": [0x04, 0x10],
+  "4": [0x02, 0x01], "5": [0x02, 0x02], "6": [0x02, 0x04], "x-mul": [0x02, 0x08], "÷": [0x02, 0x10],
+  "1": [0x01, 0x01], "2": [0x01, 0x02], "3": [0x01, 0x04], "+": [0x01, 0x08], "-": [0x01, 0x10],
+  "0": [0x10, 0x40], ".": [0x08, 0x40], "x10": [0x04, 0x40], "FORMAT": [0x02, 0x40], "EXE": [0x01, 0x40],
+};
+
 const MAP880 = {
   "ON": "ON", "HOME": "MODE", "UP": "UP", "TOOLS-UP": "UP", "TOOLS-DN": "DOWN",
   "SETTINGS": "MODE", "UNDO": "DEL", "LEFT": "LEFT", "OK": "=", "RIGHT": "RIGHT", "DOWN": "DOWN",
@@ -822,7 +841,7 @@ function buildKeys(keys) {
 /* ---------------- dựng bàn phím theo model ---------------- */
 let KEY_TABLE = [];      // bảng mã phím của lõi (fx-580VN X)
 
-function buildKeys880() {
+function buildKeys880(realCore) {
   const box = $("keys");
   box.innerHTML = "";
   keyList = [];
@@ -842,8 +861,15 @@ function buildKeys880() {
     el.innerHTML = '<span class="cap"></span>';
 
     const learned = learnedKey(label);
-    const target = MAP880[label];
-    const k = learned ? { ki: learned[0], ko: learned[1] } : (target ? byLabel.get(target) : null);
+    let k = null;
+    if (learned) {
+      k = { ki: learned[0], ko: learned[1] };
+    } else if (realCore && KEY880[label]) {
+      k = { ki: KEY880[label][0], ko: KEY880[label][1] };   // ma that cua may 880
+    } else {
+      const target = MAP880[label];
+      k = target ? byLabel.get(target) : null;             // ma vay cua 580
+    }
     if (k) {
       const item = { id: label, ki: k.ki, ko: k.ko, el, face: { face: label } };
       attach(el, item);
@@ -936,6 +962,14 @@ window.__probeSet = (ki, ko) => {          // để tự kiểm tra
   probeIdx = i; probeRefresh(); return true;
 };
 
+$("skinBtn").addEventListener("click", () => {
+  skin880 = !skin880;
+  try { localStorage.setItem("casio.skin880", skin880 ? "1" : "0"); } catch (e) { /* bo qua */ }
+  const id = window.__modelUI || (session && session.modelId && session.modelId() === "fx880btg" ? "fx880btg" : "fx580vnx");
+  applyModelUI(id);
+  log(skin880 ? "Mặt máy: 880 (lõi vẫn là ROM đang nạp — phím dùng mã 580)." : "Mặt máy: 580VN X.");
+});
+
 $("probeOpen").addEventListener("click", openProbe);
 $("probeClose").addEventListener("click", closeProbe);
 $("probeScrim").addEventListener("click", closeProbe);
@@ -957,9 +991,15 @@ $("probeExport").addEventListener("click", () => {
 });
 
 /* Đổi mặt máy + bàn phím theo model đang chạy. */
+/* Mat may 880 co the dung voi loi 580 (skin) — vi loi giai lap moi chi chay
+   dung fx-580VN X. "real880" = loi that su dang chay ROM 880 => dung ma that. */
+let skin880 = (typeof localStorage !== "undefined" && localStorage.getItem("casio.skin880") === "1");
+
 function applyModelUI(id) {
   const calc = $("calc"), lcdBox = document.querySelector(".lcdbox");
-  if (id === "fx880btg") {
+  const real880 = id === "fx880btg";
+  const face880Now = real880 || (skin880 && id === "fx580vnx");
+  if (face880Now) {
     calc.style.setProperty("--asp", FACE880.w + " / " + FACE880.h);
     calc.style.setProperty("--aspn", (FACE880.w / FACE880.h).toFixed(5));
     calc.style.backgroundImage = 'url("' + FACE880.src + '")';
@@ -968,7 +1008,7 @@ function applyModelUI(id) {
     lcdBox.style.top = FACE880.lcd[1] + "%";
     lcdBox.style.width = FACE880.lcd[2] + "%";
     lcdBox.style.height = FACE880.lcd[3] + "%";
-    buildKeys880();
+    buildKeys880(real880);
   } else {
     calc.style.setProperty("--asp", "828 / 1396");
     calc.style.setProperty("--aspn", "0.59312");
@@ -977,8 +1017,14 @@ function applyModelUI(id) {
     lcdBox.style.width = "78.0193%"; lcdBox.style.height = "18.5530%";
     if (KEY_TABLE.length) buildKeys(KEY_TABLE);
   }
-  document.body.classList.toggle("model-880", id === "fx880btg");
-  window.__modelUI = id;      // để tự kiểm tra (không ảnh hưởng chạy thật)
+  document.body.classList.toggle("model-880", face880Now);
+  window.__modelUI = id;                                   // id lõi
+  window.__faceUI = face880Now ? (real880 ? "880" : "880-skin") : "580";
+  const sb = $("skinBtn");
+  if (sb) {
+    sb.textContent = skin880 ? "↩︎ Trả lại mặt máy 580VN X" : "🖼️ Dùng mặt máy 880 với ROM 580";
+    sb.classList.toggle("on", skin880);
+  }
 }
 window.__applyModelUI = (id) => applyModelUI(id);
 
@@ -1249,6 +1295,9 @@ async function bootWithRom(raw) {
     log("Nhận diện: " + info.name + " (" + hit.id + ")" + (hit.code ? " — " + hit.code : "") + ".");
     if (!info.faceOfficial) {
       setHint("Chưa có ảnh mặt máy " + info.name + " — đang dùng tạm mặt 580VN X, bố cục phím giữ nguyên.");
+    } else if (hit.id === "fx880btg") {
+      setHint("ROM fx-880BTG là dòng ClassWiz II: lõi giả lập hiện mới vẽ được màn hình HOME, phím chỉ ăn lần đầu nên <b>chưa tính được</b>. Vào ☰ → Máy 880 → “Dùng mặt máy 880 với ROM 580” để có giao diện 880 mà vẫn bấm và tính được.");
+      log("⚠️ fx-880BTG (ClassWiz II): lõi chưa chạy đủ — xem lab/README.md mục “Máy 880 thật”.");
     } else {
       setHint("");
     }

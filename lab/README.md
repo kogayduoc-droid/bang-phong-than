@@ -270,3 +270,32 @@ trên máy người dùng: ☰ → **Công cụ 880** → **🔎 Dò mã phím 8
   vào `MAP880`/`FACE880` cho mọi người.
 - Danh sách mã thử: `ki ∈ {0,1,…,8,16,32,64,128}` × `ko ∈ {1,2,4,8,16,32,64,128}`
   = 104 tổ hợp (`PROBE_CODES`).
+
+## Máy 880 thật — kiểm chứng với ROM gốc (2026-12-16)
+
+ROM `fx-880BTG.bin` (1.048.576 byte, có `EY-023B` ở `0x71FEE`) đã nạp được vào
+sandbox để thử thật, nên phần này không còn là phỏng đoán:
+
+* **Lõi nhận đúng model.** `createEmu(rom, "fx880btg")` → `Casio fx-880BTG`,
+  LCD 192×64. Boot 2.000.000 bước ⇒ vẽ đúng **màn hình HOME** của 880
+  (`lab/proof/880-boot.png`: Calculate / Statistics / Distribution /
+  Spreadsheet / Table / Equation, có icon).
+* **Mã phím thật của dòng CW ii** lấy từ bảng `CW2_KEYS` của lõi
+  (`src/cw2_keys.inc`) và **đối chiếu vị trí** với 48 vùng bấm trên ảnh mặt máy
+  người dùng: 48/48 khớp, lệch tâm < 1,3 % ⇒ bảng `KEY880` trong `play.html`
+  (ON 0x00/0x00, HOME 0x80/0x02, 7 0x04/0x01, EXE 0x01/0x40, …).
+* **Phím chỉ ăn lần đầu.** Bấm RIGHT một lần: ô chọn nhảy Calculate →
+  Statistics (đúng). Bấm tiếp: màn hình đứng, `PC` kẹt ở `0x6e00`,
+  `int_mask=0x22` (bit bàn phím vẫn mở) nhưng firmware không được đánh thức
+  nữa (`lab/proof/880-stuck.png`). Tức là firmware 880 chờ **ngắt bàn phím**,
+  còn lõi mới đẩy được ngắt đó một lần ⇒ **chưa tính được** trên ROM 880.
+  Đây là giới hạn của lõi (ClassWiz II mới hỗ trợ một phần), không phải lỗi
+  bảng mã phím — đổi mã phím không cứu được.
+* **Vì vậy** app cho dùng **mặt máy 880 với ROM 580** (“☰ → Máy 880 → Dùng mặt
+  máy 880 với ROM 580”): giao diện theo ảnh thật, phím và phép tính chạy bằng
+  lõi 580 (mã phím vay `MAP880`). Khi lõi chạy được ROM 880 thì `KEY880` đã
+  sẵn sàng, không phải dò lại.
+* Công cụ **Dò mã phím 880** vẫn giữ để thử nghiệm: nó in ra mã nào làm màn
+  hình đổi; với ROM 580 nó xác nhận đúng (ki=4, ko=1 ⇒ phím 7).
+* ROM 1 MiB **không** nằm trong repo (bản quyền của Casio); đường dẫn Dropbox
+  của người dùng: `/fx-880BTG.bin`.
