@@ -242,15 +242,16 @@ Trên ảnh chỉ có hai lớp vô hình:
 
 ## fx-880VN X (880BTG)
 
-- **Ảnh mặt máy**: `lab/face-880.png` (704×1364) cắt từ ảnh chụp màn hình máy thật
-  người dùng gửi; nội dung menu in trên LCD đã được xoá để canvas sống vẽ đè.
-- **Bảng phím**: `HIT880` — 48 vùng bấm đo trên chính ảnh đó (đơn vị pixel ảnh,
-  đổi sang % khi dựng). Ô LCD của 880 là `3.125% / 1.6862% / 93.892% / 19.4282%`.
+- **Ảnh mặt máy**: `lab/face-880.png` (828×1388) lấy nguyên phần máy trong ảnh người
+  dùng gửi (bỏ thanh Safari trên/dưới); menu in trên LCD đã xoá để canvas sống vẽ đè.
+- **Bảng phím**: `HIT880` — 48 vùng bấm đo trên chính ảnh đó (pixel ảnh, đổi sang %
+  khi dựng). Ô LCD của 880: `10.1449% / 2.6657% / 79.8309% / 19.0922%`.
 - **Nhận diện**: ROM fx-880BTG có mã `EY-###` (ví dụ `EY-023B`) → model `fx880btg`;
   fx-580VN X là `CY-298A`. Không đọc được mã thì boot thử và so điểm sáng LCD.
 - **Mã phím**: lõi WASM hiện chỉ xuất **một** bảng mã phím (của 580VN X), nên
   `MAP880` ánh xạ nhãn phím 880 sang phím 580 tương đương (số, phép tính, sin/cos/
   tan, √, x², log, ln, (, ), a/b, ×10ˣ, Ans, DEL, AC, EXE→`=`, 4 phím mũi tên).
-  Các phím riêng của 880 (HOME, SETTINGS, TOOLS, CATALOG, VARIABLE, FUNCTION,
-  FORMAT, UNDO) chưa có mã trong lõi → bấm sẽ ghi chú trong nhật ký.
-  *Cần ROM 880 thật để kiểm chứng ma trận phím.*
+  Các phím riêng của 880 được mượn mã 580 gần nghĩa nhất để bấm là có phản hồi:
+  HOME/SETTINGS→MODE, TOOLS→Abs, CATALOG→x³, VARIABLE→RCL, FUNCTION→ALPHA,
+  UNDO→DEL, FORMAT→S⇔D, phím `x`→xⁿ. Muốn đúng 100% thì cần dò ma trận phím
+  bằng ROM 880 thật (lõi có sẵn tên phím CW: HOME/SETUP/TOOLS/CATLG/OK…).

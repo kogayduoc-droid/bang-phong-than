@@ -41,9 +41,9 @@ ok(/EY-\\d/.test(html) || /EY-\\d{3}/.test(html) || /EY-/.test(html), "nhận m�
   ok(h8.length === 48, "bảng phím 880 có đủ 48 vùng bấm (" + h8.length + ")");
   const ok8 = h8.every((l) => {
     const v = JSON.parse(l.trim().replace(/,?$/, "").split(/:(?=\s*\[)/)[1]);
-    return v[0] >= 0 && v[1] >= 0 && v[0] + v[2] <= 704 && v[1] + v[3] <= 1364;
+    return v[0] >= 0 && v[1] >= 0 && v[0] + v[2] <= 828 && v[1] + v[3] <= 1388;
   });
-  ok(ok8, "mọi vùng bấm 880 nằm trong ảnh 704×1364");
+  ok(ok8, "mọi vùng bấm 880 nằm trong ảnh 828×1388");
 }
 ok(!/id="btnPause"/.test(html) && !/id="btnPower"/.test(html) && !/id="btnForget"/.test(html),
    "drawer chỉ còn thông số (không nút điều khiển)");
