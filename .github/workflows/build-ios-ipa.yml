@@ -82,6 +82,8 @@ jobs:
           unzip -l "$IPA" | grep -q 'Payload/CasioEmu.app/CasioEmu$' || { echo "THIEU binary"; exit 1; }
           unzip -l "$IPA" | grep -q 'Payload/CasioEmu.app/web/play.html' || { echo "THIEU web/play.html"; exit 1; }
           unzip -l "$IPA" | grep -q 'Payload/CasioEmu.app/web/emu/pkg/casio_emu_web_bg.wasm' || { echo "THIEU wasm"; exit 1; }
+          unzip -l "$IPA" | grep -q 'Payload/CasioEmu.app/web/emu/cem/CasioEmuCore.wasm' || { echo "THIEU loi muot (cem)"; exit 1; }
+          unzip -l "$IPA" | grep -q 'Payload/CasioEmu.app/web/emu/cem/adapter.js' || { echo "THIEU adapter cem"; exit 1; }
           unzip -l "$IPA" | grep -q 'Payload/CasioEmu.app/Info.plist' || { echo "THIEU Info.plist"; exit 1; }
           echo "IPA OK"
           ls -lh "$IPA"
@@ -104,6 +106,7 @@ jobs:
           TAG="ipa-latest"
           NOTES="$(cat ios/dist/VERSION.txt)
 
+          Lõi giả lập: CasioEmuMsvc (mặc định, phím mượt) + casio-emu-rs (cho launcher/đọc RAM).
           Tải CasioEmu.ipa rồi cài bằng Sideloadly / AltStore (IPA ký ad-hoc hoặc ký bằng secret của bạn).
           App KHÔNG kèm ROM: mở app -> Nạp rom.bin (bản dump của bạn)."
           if gh release view "$TAG" >/dev/null 2>&1; then
