@@ -89,9 +89,9 @@
     width:min(
       var(--vw,100vw),
       calc((var(--vh,100dvh) - var(--barh-top) - var(--barh-bot)
-                - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 0.59312)
+                - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * var(--aspn,0.59312))
     );
-    aspect-ratio:828 / 1396;
+    aspect-ratio:var(--asp,828 / 1396);
     background:#4d4d4d url("./face.png") no-repeat center top;
     background-size:100% 100%;
     -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
@@ -595,6 +595,75 @@ function legendHTML(f) {
   return parts.join("");
 }
 
+/* ---------------- fx-880VN X (880BTG): mặt máy + bảng phím ---------------- */
+/* Ảnh mặt máy lấy từ ảnh chụp màn hình máy thật người dùng gửi (đã xoá nội dung
+   menu in trên LCD để canvas sống vẽ đè). Toạ độ dưới đây ĐO trên ảnh đó,
+   đơn vị % so với ảnh 704×1349. */
+const FACE880 = { src: "./face-880.png", w: 704, h: 1364,
+  lcd: [3.125, 1.6862, 93.892, 19.4282] };
+const HIT880 = {
+  "ON":       [14, 352, 64, 64],
+  "HOME":     [128, 352, 80, 80],
+  "UP":       [374, 342, 78, 78],
+  "TOOLS-UP": [616, 342, 80, 94],
+  "TOOLS-DN": [616, 436, 80, 94],
+  "SETTINGS": [6, 448, 80, 80],
+  "UNDO":     [128, 448, 80, 80],
+  "LEFT":     [252, 448, 78, 80],
+  "OK":       [372, 448, 80, 78],
+  "RIGHT":    [494, 448, 80, 78],
+  "DOWN":     [372, 556, 80, 78],
+  "SHIFT":    [6, 560, 80, 80],
+  "VARIABLE": [130, 566, 78, 78],
+  "FUNCTION": [252, 566, 78, 78],
+  "CATALOG":  [496, 566, 78, 78],
+  "TOOLS":    [618, 566, 78, 78],
+  "x-var":    [8, 672, 78, 78],
+  "a/b":      [130, 672, 78, 78],
+  "sqrt":     [252, 672, 78, 78],
+  "x2":       [374, 672, 78, 78],
+  "log":      [496, 672, 78, 78],
+  "ln":       [618, 672, 78, 78],
+  "Ans":      [8, 780, 78, 76],
+  "sin":      [130, 780, 78, 76],
+  "cos":      [252, 780, 78, 76],
+  "tan":      [374, 780, 78, 76],
+  "(":        [496, 780, 78, 76],
+  ")":        [618, 780, 78, 76],
+  "7":        [2, 888, 102, 100],
+  "8":        [152, 888, 100, 100],
+  "9":        [300, 888, 102, 100],
+  "DEL":      [450, 888, 100, 100],
+  "AC":       [600, 888, 100, 100],
+  "4":        [2, 1010, 102, 100],
+  "5":        [152, 1010, 100, 100],
+  "6":        [300, 1010, 102, 100],
+  "x-mul":    [450, 1010, 100, 100],
+  "÷":        [600, 1010, 100, 100],
+  "1":        [2, 1132, 102, 102],
+  "2":        [152, 1132, 100, 102],
+  "3":        [300, 1132, 102, 102],
+  "+":        [450, 1132, 100, 102],
+  "-":        [600, 1132, 100, 102],
+  "0":        [2, 1256, 102, 100],
+  ".":        [152, 1256, 100, 100],
+  "x10":      [300, 1256, 102, 100],
+  "FORMAT":   [450, 1256, 100, 100],
+  "EXE":      [600, 1256, 100, 100],
+};
+/* Nhãn phím 880 -> nhãn phím trong bảng mã của lõi (hiện chỉ có bảng của 580).
+   null = lõi chưa có mã cho phím này (bấm sẽ báo trong nhật ký). */
+const MAP880 = {
+  "ON": "ON", "HOME": "MODE", "UP": "UP", "TOOLS-UP": "UP", "TOOLS-DN": "DOWN",
+  "SETTINGS": null, "UNDO": null, "LEFT": "LEFT", "OK": "=", "RIGHT": "RIGHT", "DOWN": "DOWN",
+  "SHIFT": "SHIFT", "VARIABLE": null, "FUNCTION": null, "CATALOG": null, "TOOLS": null,
+  "x-var": null, "a/b": "a/b", "sqrt": "sqrt", "x2": "x2", "log": "log", "ln": "ln",
+  "Ans": "Ans", "sin": "sin", "cos": "cos", "tan": "tan", "(": "(", ")": ")",
+  "7": "7", "8": "8", "9": "9", "DEL": "DEL", "AC": "AC",
+  "4": "4", "5": "5", "6": "6", "x-mul": "X", "÷": "/", "1": "1", "2": "2", "3": "3",
+  "+": "+", "-": "-", "0": "0", ".": ".", "x10": "x10", "FORMAT": null, "EXE": "=",
+};
+
 /* Toạ độ 50 vùng bấm — ĐO TRỰC TIẾP TRÊN ẢNH face.png bằng cách dò
    từng nắp phím (trắng / đen / xanh), 4 phím tròn và 4 cánh D-pad),
    đơn vị % so với tấm ảnh: [left, top, width, height].
@@ -698,6 +767,69 @@ function buildKeys(keys) {
     it.el.querySelector(".face").textContent.trim() === "");
   if (blank.length) log("CẢNH BÁO: " + blank.length + " phím thiếu chữ: " + blank.map((b) => b.id).join(" "));
 }
+
+/* ---------------- dựng bàn phím theo model ---------------- */
+let KEY_TABLE = [];      // bảng mã phím của lõi (fx-580VN X)
+
+function buildKeys880() {
+  const box = $("keys");
+  box.innerHTML = "";
+  keyList = [];
+  keyByCoord.clear();
+  const byLabel = new Map(KEY_TABLE.map((k) => [k.label, k]));
+
+  for (const [label, r] of Object.entries(HIT880)) {
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = "key round";
+    el.style.left = (r[0] / FACE880.w * 100) + "%";
+    el.style.top = (r[1] / FACE880.h * 100) + "%";
+    el.style.width = (r[2] / FACE880.w * 100) + "%";
+    el.style.height = (r[3] / FACE880.h * 100) + "%";
+    el.dataset.id = label;
+    el.setAttribute("aria-label", label);
+    el.innerHTML = '<span class="cap"></span>';
+
+    const target = MAP880[label];
+    const k = target ? byLabel.get(target) : null;
+    if (k) {
+      const item = { id: label, ki: k.ki, ko: k.ko, el, face: { face: label } };
+      attach(el, item);
+      keyList.push(item);
+      keyByCoord.set(label, item);
+    } else {
+      el.classList.add("dead");
+      el.addEventListener("click", () => log("Phím " + label + " chưa có mã trong lõi giả lập (lõi mới có bảng mã của 580VN X)."));
+    }
+    box.appendChild(el);
+  }
+  $("stKeys").textContent = Object.keys(HIT880).length + " phím";
+}
+
+/* Đổi mặt máy + bàn phím theo model đang chạy. */
+function applyModelUI(id) {
+  const calc = $("calc"), lcdBox = document.querySelector(".lcdbox");
+  if (id === "fx880btg") {
+    calc.style.setProperty("--asp", FACE880.w + " / " + FACE880.h);
+    calc.style.setProperty("--aspn", (FACE880.w / FACE880.h).toFixed(5));
+    calc.style.backgroundImage = 'url("' + FACE880.src + '")';
+    calc.style.backgroundSize = "100% 100%";
+    lcdBox.style.left = FACE880.lcd[0] + "%";
+    lcdBox.style.top = FACE880.lcd[1] + "%";
+    lcdBox.style.width = FACE880.lcd[2] + "%";
+    lcdBox.style.height = FACE880.lcd[3] + "%";
+    buildKeys880();
+  } else {
+    calc.style.setProperty("--asp", "828 / 1396");
+    calc.style.setProperty("--aspn", "0.59312");
+    calc.style.backgroundImage = 'url("./face.png")';
+    lcdBox.style.left = "10.8696%"; lcdBox.style.top = "5.0859%";
+    lcdBox.style.width = "78.0193%"; lcdBox.style.height = "18.5530%";
+    if (KEY_TABLE.length) buildKeys(KEY_TABLE);
+  }
+  window.__modelUI = id;      // để tự kiểm tra (không ảnh hưởng chạy thật)
+}
+window.__applyModelUI = (id) => applyModelUI(id);
 
 /* Nhấn / nhả phím.
    Máy thật quét ma trận phím theo CHU KỲ CPU, không theo thời gian. Bản trước
@@ -882,14 +1014,14 @@ function stripMacBinary(bytes) {
    model và chọn model cho ra màn hình LCD có nhiều điểm sáng nhất. */
 const MODEL_INFO = {
   fx580vnx: { name: "fx-580VN X", code: "CY-298A", face: "./face.png", faceOfficial: true },
-  fx880btg: { name: "fx-880VN X", code: "CY-3xx", face: "./face.png", faceOfficial: false },
+  fx880btg: { name: "fx-880VN X", code: "EY-023B", face: "./face-880.png", faceOfficial: true },
 };
 
 function romCode(rom) {
   const tail = rom.subarray(Math.max(0, rom.length - 0x4000));
   let txt = "";
   for (let i = 0; i < tail.length; i++) txt += String.fromCharCode(tail[i]);
-  const m = txt.match(/CY-[0-9]{3}[A-Z]?/);
+  const m = txt.match(/(?:CY|EY)-[0-9]{3}[A-Z]?/);
   return m ? m[0] : "";
 }
 
@@ -908,6 +1040,8 @@ async function detectModel(rom) {
   let guess = "";
   if (/^CY-298/i.test(code)) guess = "fx580vnx";
   else if (/^CY-3\d\d/i.test(code)) guess = "fx880btg";
+  else if (/^EY-\d/i.test(code)) guess = "fx880btg";      // fx-880BTG: EY-023B …
+  else if (/^CY-2\d\d/i.test(code)) guess = "fx580vnx";
 
   const order = [];
   if (guess) order.push(guess);
@@ -952,6 +1086,7 @@ async function bootWithRom(raw) {
     drawLcd(session.render());
 
     const info = MODEL_INFO[hit.id] || { name: session.modelName() };
+    applyModelUI(hit.id);
     $("romInfo").innerHTML =
       '<span class="ok">✓ ' + info.name + "</span> · ROM " + rom.length.toLocaleString("vi-VN") + " byte" +
       (hit.code ? ' · mã <b>' + hit.code + "</b>" : "") +
@@ -1229,6 +1364,7 @@ async function bootWasm() {
     await initEmu();
   }
   const keys = await loadKeys();
+  KEY_TABLE = keys;
   buildKeys(keys);
   log("Emulator nX-U8/100 sẵn sàng · " + keys.length + " phím.");
   window.__casioReady = true;

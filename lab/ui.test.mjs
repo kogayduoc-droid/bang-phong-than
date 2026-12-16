@@ -34,6 +34,17 @@ ok(/id="splash"/.test(html) && /class="logo"/.test(html), "splash logo lúc mở
 ok(/class="bootview"/.test(html) && /id="romFile"/.test(html), "màn nạp ROM trước khi có máy");
 ok(/id="ramPop"/.test(html) && /body\.ram-open #ramPop/.test(html), "popup nạp RAM + launcher");
 ok(/function detectModel/.test(html) && /fx880btg/.test(html), "tự nhận diện model (580VN X / 880VN X)");
+ok(/EY-\\d/.test(html) || /EY-\\d{3}/.test(html) || /EY-/.test(html), "nhận mã EY- của fx-880BTG");
+{
+  const h8 = (html.match(/const HIT880 = \{([\s\S]*?)\n\};/) || [, ""])[1]
+    .split("\n").filter((l) => /^\s*"[^"]+":\s*\[/.test(l));
+  ok(h8.length === 48, "bảng phím 880 có đủ 48 vùng bấm (" + h8.length + ")");
+  const ok8 = h8.every((l) => {
+    const v = JSON.parse(l.trim().replace(/,?$/, "").split(/:(?=\s*\[)/)[1]);
+    return v[0] >= 0 && v[1] >= 0 && v[0] + v[2] <= 704 && v[1] + v[3] <= 1364;
+  });
+  ok(ok8, "mọi vùng bấm 880 nằm trong ảnh 704×1364");
+}
 ok(!/id="btnPause"/.test(html) && !/id="btnPower"/.test(html) && !/id="btnForget"/.test(html),
    "drawer chỉ còn thông số (không nút điều khiển)");
 ok(/id="payloadHex"/.test(html) && /id="payloadWrite"/.test(html) && /id="payloadRun"/.test(html), "ô dán hex payload cho launcher");
