@@ -255,3 +255,18 @@ Trên ảnh chỉ có hai lớp vô hình:
   HOME/SETTINGS→MODE, TOOLS→Abs, CATALOG→x³, VARIABLE→RCL, FUNCTION→ALPHA,
   UNDO→DEL, FORMAT→S⇔D, phím `x`→xⁿ. Muốn đúng 100% thì cần dò ma trận phím
   bằng ROM 880 thật (lõi có sẵn tên phím CW: HOME/SETUP/TOOLS/CATLG/OK…).
+
+## Dò mã phím 880 ngay trên máy (không cần gửi ROM)
+
+Lõi WASM chỉ xuất bảng mã phím của 580VN X, nên phím 880 phải dò bằng chính ROM
+trên máy người dùng: ☰ → **Công cụ 880** → **🔎 Dò mã phím 880**.
+
+- Chọn phím → **Thử mã này**: app `reset()` + `boot()` lại máy (2.000.000 chu kỳ),
+  chụp LCD, gửi thử cặp `(ki, ko)`, chạy 60.000 + 60.000 chu kỳ rồi so số điểm ảnh
+  đổi. Có đổi ⇒ mã đó tác động được firmware.
+- Đúng thứ mong muốn ⇒ **Lưu mã** → ghi `localStorage["casio.keymap.fx880btg"]`,
+  `buildKeys880()` dùng mã đã học trước `MAP880`.
+- **Xuất bảng mã**: in JSON (48 phím) vào nhật ký để copy gửi lại, sau đó hardcode
+  vào `MAP880`/`FACE880` cho mọi người.
+- Danh sách mã thử: `ki ∈ {0,1,…,8,16,32,64,128}` × `ko ∈ {1,2,4,8,16,32,64,128}`
+  = 104 tổ hợp (`PROBE_CODES`).

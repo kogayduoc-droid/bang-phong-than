@@ -285,6 +285,28 @@
   #romInfo .warn{color:#fbbf24}
   .bootcard .tiny{margin:12px 0 0;font-size:11px;line-height:1.5;color:#6f7883}
 
+  /* ============ popup dò mã phím ============ */
+  #probe{
+    position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.94);
+    width:min(92vw,336px);max-height:82vh;overflow:auto;z-index:125;
+    background:#24272c;border:1px solid rgba(255,255,255,.1);border-radius:18px;
+    padding:14px;box-shadow:0 22px 60px rgba(0,0,0,.55);
+    opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .18s ease, transform .18s ease, visibility .18s;
+  }
+  body.probe-open #probe{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+  #probe .pop-h{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+  #probe .pop-h h3{margin:0;font-size:14px;color:#f2f4f7;flex:1 1 auto}
+  #probeRow{display:none}
+  body.model-880 #probeRow{display:block}
+  #probe select{width:100%;height:36px;border-radius:10px;background:#11151a;color:#e6edf3;
+    border:1px solid rgba(255,255,255,.14);font-size:13px;padding:0 8px}
+  #probe .code{font:13px/1.6 ui-monospace,Menlo,monospace;color:#cfd6de;background:#11151a;
+    border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:8px 10px;margin:9px 0;text-align:center}
+  #probe .res{font-size:12.5px;line-height:1.5;color:#9aa4b2;min-height:34px}
+  #probe .res .ok{color:#4ade80}
+  #probe .res .warn{color:#fbbf24}
+
   /* ============ popup nạp RAM + launcher ============ */
   #ramPop{
     position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.94);
@@ -423,12 +445,41 @@
       </div>
     </div>
 
+    <div class="dr-sec" id="probeRow">
+      <h3>Công cụ 880</h3>
+      <div class="dr-row"><button class="btn wide" id="probeOpen">🔎 Dò mã phím 880</button></div>
+      <p class="dr-note">Lõi chỉ có bảng mã của 580VN X. Dùng công cụ này để tìm mã đúng cho từng phím 880 (lưu trên máy).</p>
+    </div>
+
     <div class="dr-sec">
       <h3>Nhật ký</h3>
       <pre id="log">Sẵn sàng.</pre>
     </div>
   </div>
 </aside>
+
+<div class="scrim" id="probeScrim"></div>
+
+<div id="probe" role="dialog" aria-modal="true" aria-labelledby="probeTitle">
+  <div class="pop-h">
+    <h3 id="probeTitle">Dò mã phím 880</h3>
+    <button class="pop-x" id="probeClose" aria-label="Đóng">✕</button>
+  </div>
+  <p class="dr-note" style="margin:0 0 8px">Chọn phím rồi bấm <b>Thử</b> — app khởi động lại máy, gửi thử một mã và so màn hình.
+     Khi màn hình hiện <b>đúng thứ bạn muốn</b> thì bấm <b>Lưu mã</b>.</p>
+  <select id="probeKey"></select>
+  <div class="code" id="probeCode">—</div>
+  <div class="dr-row">
+    <button class="btn" id="probePrev">◀</button>
+    <button class="btn primary" id="probeTry">Thử mã này</button>
+    <button class="btn" id="probeNext">▶</button>
+  </div>
+  <div class="dr-row" style="margin-top:8px">
+    <button class="btn primary" id="probeSave">Lưu mã</button>
+    <button class="btn" id="probeExport">Xuất bảng mã</button>
+  </div>
+  <p class="res" id="probeRes">Chưa thử.</p>
+</div>
 
 <div class="scrim" id="ramScrim"></div>
 
@@ -790,8 +841,9 @@ function buildKeys880() {
     el.setAttribute("aria-label", label);
     el.innerHTML = '<span class="cap"></span>';
 
+    const learned = learnedKey(label);
     const target = MAP880[label];
-    const k = target ? byLabel.get(target) : null;
+    const k = learned ? { ki: learned[0], ko: learned[1] } : (target ? byLabel.get(target) : null);
     if (k) {
       const item = { id: label, ki: k.ki, ko: k.ko, el, face: { face: label } };
       attach(el, item);
@@ -805,6 +857,104 @@ function buildKeys880() {
   }
   $("stKeys").textContent = Object.keys(HIT880).length + " phím";
 }
+
+/* ---------------- học mã phím cho 880 (lưu trong localStorage) ---------------- */
+const LEARN_KEY = "casio.keymap.fx880btg";
+function loadLearned() {
+  try { return JSON.parse(localStorage.getItem(LEARN_KEY) || "{}"); } catch (_) { return {}; }
+}
+function learnedKey(label) {
+  const m = loadLearned();
+  return Array.isArray(m[label]) ? m[label] : null;
+}
+function saveLearned(label, ki, ko) {
+  const m = loadLearned();
+  m[label] = [ki, ko];
+  try { localStorage.setItem(LEARN_KEY, JSON.stringify(m)); } catch (_) {}
+}
+
+/* Các mã đem thử: tổ hợp (ki, ko) thường gặp của ma trận phím ClassWiz. */
+const PROBE_CODES = (() => {
+  const out = [];
+  for (const ki of [0, 1, 2, 3, 4, 5, 6, 7, 8, 16, 32, 64, 128]) {
+    for (const ko of [1, 2, 4, 8, 16, 32, 64, 128]) out.push([ki, ko]);
+  }
+  return out;
+})();
+let probeIdx = 0;
+
+function probeRefresh() {
+  const c = PROBE_CODES[probeIdx] || PROBE_CODES[0];
+  $("probeCode").textContent = "ki=" + c[0] + "   ko=" + c[1] + "   (" + (probeIdx + 1) + "/" + PROBE_CODES.length + ")";
+  const l = learnedKey($("probeKey").value);
+  if (l) $("probeRes").innerHTML = 'Đang lưu cho phím này: <b>ki=' + l[0] + " ko=" + l[1] + "</b>";
+}
+
+function openProbe() {
+  const sel = $("probeKey");
+  if (!sel.options.length) {
+    for (const label of Object.keys(HIT880)) {
+      const o = document.createElement("option");
+      o.value = label; o.textContent = label;
+      sel.appendChild(o);
+    }
+  }
+  document.body.classList.add("probe-open");
+  probeRefresh();
+}
+function closeProbe() { document.body.classList.remove("probe-open"); }
+
+async function probeTry() {
+  if (!session) { $("probeRes").textContent = "Chưa nạp ROM."; return; }
+  const [ki, ko] = PROBE_CODES[probeIdx];
+  $("probeRes").textContent = "Đang thử…";
+  await new Promise((r) => setTimeout(r, 30));
+  stopLoop();
+  try {
+    session.reset();
+    session.boot(2000000, 250000);
+    const before = session.render();
+    session.press(ki, ko); session.step(60000);
+    session.release(); session.step(60000);
+    const after = session.render();
+    let diff = 0;
+    for (let i = 0; i < after.length; i++) if ((before[i] ? 1 : 0) !== (after[i] ? 1 : 0)) diff++;
+    drawLcd(after);
+    updateStats();
+    $("probeRes").innerHTML = diff
+      ? '<b class="ok">Màn hình ĐỔI (' + diff + ' điểm)</b> — nếu đúng phím bạn muốn thì bấm <b>Lưu mã</b>.'
+      : '<span class="warn">Không có phản hồi</span> — bấm ▶ để thử mã kế.';
+  } catch (err) {
+    $("probeRes").textContent = "Lỗi: " + err.message;
+  }
+  startLoop();
+}
+
+window.__probeSet = (ki, ko) => {          // để tự kiểm tra
+  const i = PROBE_CODES.findIndex((c) => c[0] === ki && c[1] === ko);
+  if (i < 0) return false;
+  probeIdx = i; probeRefresh(); return true;
+};
+
+$("probeOpen").addEventListener("click", openProbe);
+$("probeClose").addEventListener("click", closeProbe);
+$("probeScrim").addEventListener("click", closeProbe);
+$("probePrev").addEventListener("click", () => { probeIdx = (probeIdx - 1 + PROBE_CODES.length) % PROBE_CODES.length; probeRefresh(); });
+$("probeNext").addEventListener("click", () => { probeIdx = (probeIdx + 1) % PROBE_CODES.length; probeRefresh(); });
+$("probeTry").addEventListener("click", () => { probeTry(); });
+$("probeKey").addEventListener("change", probeRefresh);
+$("probeSave").addEventListener("click", () => {
+  const label = $("probeKey").value;
+  const [ki, ko] = PROBE_CODES[probeIdx];
+  saveLearned(label, ki, ko);
+  $("probeRes").innerHTML = '<b class="ok">Đã lưu</b> phím ' + label + " → ki=" + ki + " ko=" + ko + ". Bấm ✕ rồi thử lại phím đó.";
+  log("Học mã phím 880: " + label + " → ki=" + ki + ", ko=" + ko);
+});
+$("probeExport").addEventListener("click", () => {
+  const m = loadLearned();
+  log("Bảng mã 880 đã học (" + Object.keys(m).length + " phím): " + JSON.stringify(m));
+  $("probeRes").textContent = "Đã ghi bảng mã vào nhật ký (☰) — copy dòng đó gửi mình là xong.";
+});
 
 /* Đổi mặt máy + bàn phím theo model đang chạy. */
 function applyModelUI(id) {
@@ -827,6 +977,7 @@ function applyModelUI(id) {
     lcdBox.style.width = "78.0193%"; lcdBox.style.height = "18.5530%";
     if (KEY_TABLE.length) buildKeys(KEY_TABLE);
   }
+  document.body.classList.toggle("model-880", id === "fx880btg");
   window.__modelUI = id;      // để tự kiểm tra (không ảnh hưởng chạy thật)
 }
 window.__applyModelUI = (id) => applyModelUI(id);
@@ -1294,7 +1445,7 @@ $("btnMenu").addEventListener("click", () => {
 });
 $("drClose").addEventListener("click", closeDrawer);
 $("scrim").addEventListener("click", closeDrawer);
-window.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { closeDrawer(); closeRamPop(); } });
+window.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { closeDrawer(); closeRamPop(); closeProbe(); } });
 // vuốt sang trái để đóng
 let touchX = null;
 drawer.addEventListener("touchstart", (e) => { touchX = e.touches[0].clientX; }, { passive: true });
