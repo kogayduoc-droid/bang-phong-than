@@ -30,13 +30,18 @@ ok(/id="drawer"/.test(html) && /aria-hidden="true"/.test(html), "drawer tính n�
 ok(/id="romFile"/.test(html), "nạp ROM");
 ok(/id="btnLauncher"/.test(html), "chạy launcher");
 ok(/id="ramAddr"/.test(html) && /id="ramHex"/.test(html) && /id="ramWrite"/.test(html), "chỉnh sửa RAM");
-ok(/id="contrast"/.test(html), "chỉnh tương phản LCD");
+ok(/id="splash"/.test(html) && /class="logo"/.test(html), "splash logo lúc mở app");
+ok(/class="bootview"/.test(html) && /id="romFile"/.test(html), "màn nạp ROM trước khi có máy");
+ok(/id="ramPop"/.test(html) && /body\.ram-open #ramPop/.test(html), "popup nạp RAM + launcher");
+ok(/function detectModel/.test(html) && /fx880btg/.test(html), "tự nhận diện model (580VN X / 880VN X)");
+ok(!/id="btnPause"/.test(html) && !/id="btnPower"/.test(html) && !/id="btnForget"/.test(html),
+   "drawer chỉ còn thông số (không nút điều khiển)");
 ok(/id="payloadHex"/.test(html) && /id="payloadWrite"/.test(html) && /id="payloadRun"/.test(html), "ô dán hex payload cho launcher");
 ok(/user-scalable=no/.test(html), "viewport tắt zoom (hết chờ double-tap)");
 ok(/--vh/.test(html) && /function lockViewport/.test(html), "khoá khung hình, bàn phím ảo không ép giao diện");
 ok(/"touchstart"/.test(html) && /"touchend"/.test(html), "nhận phím bằng touch (ăn ngay trên iOS)");
 ok(!/updateGameInfo/.test(html), "không còn gọi hàm đã xoá (updateGameInfo)");
-ok(/href="\.\/debug\.html"/.test(html), "link sang trang kỹ thuật");
+ok(!/href="\.\/debug\.html"/.test(html), "drawer không còn link điều hướng");
 ok(!/localhost|127\.0\.0\.1/.test(html), "không gọi localhost");
 const hit = (html.match(/const HIT = \{([\s\S]*?)\n\};/) || [, ""])[1];
 const hitLines = hit.split("\n").filter((l) => /^\s*"\d+,\d+":\[/.test(l));

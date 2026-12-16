@@ -218,3 +218,24 @@ Trên ảnh chỉ có hai lớp vô hình:
   nhân màn hình trắng);
 - `viewDidAppear` tải lại nếu `webView.url == nil`;
 - status bar dùng chữ sáng (`.lightContent`).
+
+## Luồng mở app (2026-12-16)
+
+- **Splash**: `#splash` hiện logo SVG (tự vẽ, ~1 KB) + tên app, hiện dần ~0,9 s rồi
+  `opacity/visibility` → ẩn, mới lộ màn nạp ROM. Logo nằm ngay trong HTML nên
+  không cần thêm file ảnh nào.
+- **Màn nạp ROM** (`#bootview`, `.bootcard`): chọn `rom.bin` → `detectModel()` đọc
+  mã in trong ROM (`CY-###`) để biết máy nào:
+  - `CY-298A` → **fx-580VN X** (có mặt máy thật, `lab/face.png`);
+  - `CY-3xx`  → **fx-880VN X / 880BTG** (core WASM có model `fx880btg`, màn 192×64;
+    **chưa có ảnh mặt máy 880** nên đang dùng tạm ảnh 580 + hiện ghi chú);
+  - không đọc được mã → boot thử từng model, chọn model cho LCD nhiều điểm sáng.
+  Nạp xong: `body.has-rom` → màn nạp ROM ẩn, giao diện máy hiện ra dưới.
+- **Thanh dưới**: `ROM` (quay lại màn nạp), `Nạp RAM`, `ON`.
+- **Popup nạp RAM** (`#ramPop`, mở bằng nút `Nạp RAM`): dán hex payload → ghi
+  `0xE9E0`, `Launcher`, `Payload mẫu`, và xem/sửa 32 byte RAM tại địa chỉ bất kỳ.
+- **Drawer ☰**: chỉ còn **thông số** (Model, Phím, PC, SP, Tốc độ, Chu kỳ, ROM, LCD)
+  và nhật ký — không còn nút điều khiển nào.
+- **Bấm phím**: mỗi lần bấm chạy ngay `SCAN_CYCLES` chu kỳ để firmware quét thấy
+  phím (không phụ thuộc vòng `requestAnimationFrame` nữa) — trước đây gõ 10 số
+  chỉ hiện ~6 vì phím nhanh bị bỏ qua.

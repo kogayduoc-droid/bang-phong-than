@@ -237,18 +237,148 @@
     padding:9px;font:11.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#b9c4d1;
   }
   .dr-badge{font-size:10.5px;border-radius:99px;padding:1px 7px;border:1px solid rgba(255,255,255,.14);color:#9aa4b2}
+
+  /* ============ splash: logo hiện ra rồi mờ dần ============ */
+  #splash{
+    position:fixed;inset:0;z-index:300;background:#0f1114;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+    transition:opacity .5s ease, visibility .5s ease;
+  }
+  #splash.gone{opacity:0;visibility:hidden;pointer-events:none}
+  #splash .logo{width:min(42vw,168px);height:auto;filter:drop-shadow(0 10px 26px rgba(0,0,0,.55));
+    animation:logoIn .85s cubic-bezier(.2,.8,.25,1) both}
+  @keyframes logoIn{from{opacity:0;transform:scale(.88) translateY(6px)}to{opacity:1;transform:none}}
+  #splash .nm{font:700 17px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    letter-spacing:.18em;color:#eef1f5;opacity:0;animation:splUp .7s .30s ease forwards}
+  #splash .sb{font:600 10.5px/1 -apple-system,sans-serif;letter-spacing:.34em;color:#77808c;
+    text-transform:uppercase;opacity:0;animation:splUp .7s .48s ease forwards}
+  @keyframes splUp{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){
+    #splash .logo,#splash .nm,#splash .sb{animation:none;opacity:1}
+  }
+
+  /* ============ màn nạp ROM (trước khi có máy) ============ */
+  .bootview{
+    flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;
+    padding:18px;background:#3a3b3e;overflow:auto;
+  }
+  body.has-rom .bootview{display:none}
+  body:not(.has-rom) .screenarea{display:none}
+  body:not(.has-rom) .bar.bottom{display:none}
+  .bootcard{
+    width:min(100%,330px);background:#2a2d31;border:1px solid rgba(255,255,255,.07);
+    border-radius:20px;padding:22px 18px 18px;text-align:center;
+    box-shadow:0 16px 44px rgba(0,0,0,.42);
+  }
+  .bootcard .mini{width:70px;height:70px;margin:0 auto 12px}
+  .bootcard h1{margin:0 0 6px;font-size:15.5px;color:#f3f5f8;letter-spacing:.01em}
+  .bootcard .lede{margin:0 0 16px;font-size:12.5px;line-height:1.55;color:#98a2ae}
+  .bootpick{
+    display:flex;align-items:center;justify-content:center;gap:7px;height:46px;border-radius:13px;
+    background:#2f6fed;color:#fff;font:700 14px/1 -apple-system,sans-serif;cursor:pointer;
+    -webkit-user-select:none;user-select:none;
+  }
+  .bootpick:active{background:#255cc9}
+  #romInfo{margin:14px 0 0;font-size:12px;line-height:1.55;color:#98a2ae;min-height:16px}
+  #romInfo b{color:#e9edf2}
+  #romInfo .ok{color:#4ade80}
+  #romInfo .warn{color:#fbbf24}
+  .bootcard .tiny{margin:12px 0 0;font-size:11px;line-height:1.5;color:#6f7883}
+
+  /* ============ popup nạp RAM + launcher ============ */
+  #ramPop{
+    position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.94);
+    width:min(92vw,336px);max-height:80vh;overflow:auto;z-index:130;
+    background:#24272c;border:1px solid rgba(255,255,255,.1);border-radius:18px;
+    padding:14px 14px 12px;box-shadow:0 22px 60px rgba(0,0,0,.55);
+    opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .18s ease, transform .18s ease, visibility .18s;
+  }
+  body.ram-open #ramPop{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+  #ramPop .pop-h{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+  #ramPop .pop-h h3{margin:0;font-size:14px;color:#f2f4f7;flex:1 1 auto}
+  #ramPop .pop-x{
+    width:28px;height:28px;border-radius:9px;border:1px solid rgba(255,255,255,.12);
+    background:rgba(255,255,255,.06);color:#dfe4ea;font-size:13px;cursor:pointer;flex:0 0 auto;
+  }
+  #ramPop .dr-hex{background:#11151a}
+  #ramPop .sep{height:1px;background:rgba(255,255,255,.08);margin:11px 0 2px}
 </style>
 </head>
 <body>
+<div id="splash">
+  <svg class="logo" viewBox="0 0 120 120" role="img" aria-label="CASIO LAB">
+        <defs>
+          <linearGradient id="bod1" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#33383f"/><stop offset="1" stop-color="#15181c"/>
+          </linearGradient>
+          <linearGradient id="scr1" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#d7e6d0"/><stop offset="1" stop-color="#b9cfb1"/>
+          </linearGradient>
+        </defs>
+        <rect x="3" y="3" width="114" height="114" rx="27" fill="url(#bod1)" stroke="#454c55" stroke-width="2"/>
+        <rect x="17" y="18" width="86" height="34" rx="7" fill="url(#scr1)" stroke="#6f8470" stroke-width="1.5"/>
+        <text x="60" y="41" text-anchor="middle" font-family="ui-monospace,Menlo,monospace"
+              font-size="15" font-weight="700" fill="#3c4a3a" letter-spacing="1">580</text>
+        <g fill="#5f6772">
+          <circle cx="28" cy="66" r="7"/><circle cx="46" cy="66" r="7"/><circle cx="64" cy="66" r="7"/><circle cx="82" cy="66" r="7"/>
+          <circle cx="28" cy="84" r="7"/><circle cx="46" cy="84" r="7"/><circle cx="64" cy="84" r="7"/>
+        </g>
+        <circle cx="92" cy="74" r="7.5" fill="#d9a441"/>
+        <circle cx="92" cy="92" r="7.5" fill="#d9a441"/>
+        <circle cx="28" cy="101" r="6" fill="#8a939e"/>
+        <circle cx="46" cy="101" r="6" fill="#8a939e"/>
+        <rect x="60" y="96" width="40" height="10" rx="5" fill="#8a939e"/>
+      </svg>
+  <div class="nm">CASIO LAB</div>
+  <div class="sb">fx-580VN X · emulator</div>
+</div>
+
 <div class="stage">
 
   <header class="bar top">
     <button class="hamburger" id="btnMenu" aria-label="Mở bảng tính năng" aria-expanded="false" aria-controls="drawer">
       <span></span><span></span><span></span>
     </button>
-    <span class="bar-title">fx-580VN X</span>
+    <span class="bar-title" id="barTitle">CASIO LAB</span>
     <span class="spacer"></span>
   </header>
+
+  <section class="bootview" id="bootview">
+    <div class="bootcard">
+      <svg class="mini" viewBox="0 0 120 120" role="img" aria-label="CASIO LAB">
+        <defs>
+          <linearGradient id="bod2" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#33383f"/><stop offset="1" stop-color="#15181c"/>
+          </linearGradient>
+          <linearGradient id="scr2" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#d7e6d0"/><stop offset="1" stop-color="#b9cfb1"/>
+          </linearGradient>
+        </defs>
+        <rect x="3" y="3" width="114" height="114" rx="27" fill="url(#bod2)" stroke="#454c55" stroke-width="2"/>
+        <rect x="17" y="18" width="86" height="34" rx="7" fill="url(#scr2)" stroke="#6f8470" stroke-width="1.5"/>
+        <text x="60" y="41" text-anchor="middle" font-family="ui-monospace,Menlo,monospace"
+              font-size="15" font-weight="700" fill="#3c4a3a" letter-spacing="1">580</text>
+        <g fill="#5f6772">
+          <circle cx="28" cy="66" r="7"/><circle cx="46" cy="66" r="7"/><circle cx="64" cy="66" r="7"/><circle cx="82" cy="66" r="7"/>
+          <circle cx="28" cy="84" r="7"/><circle cx="46" cy="84" r="7"/><circle cx="64" cy="84" r="7"/>
+        </g>
+        <circle cx="92" cy="74" r="7.5" fill="#d9a441"/>
+        <circle cx="92" cy="92" r="7.5" fill="#d9a441"/>
+        <circle cx="28" cy="101" r="6" fill="#8a939e"/>
+        <circle cx="46" cy="101" r="6" fill="#8a939e"/>
+        <rect x="60" y="96" width="40" height="10" rx="5" fill="#8a939e"/>
+      </svg>
+      <h1>Chọn ROM để bắt đầu</h1>
+      <p class="lede">App không kèm ROM. Bạn nạp bản dump của chính mình —
+         máy sẽ tự nhận model và hiện đúng giao diện.</p>
+      <label class="bootpick" for="romFile">📂 Nạp rom.bin
+        <input type="file" id="romFile" accept=".bin,.rom,application/octet-stream" hidden>
+      </label>
+      <p id="romInfo">Hỗ trợ <b>fx-580VN X</b> và <b>fx-880VN X (880BTG)</b> — ROM 256 KB.</p>
+      <p class="tiny">ROM được lưu trên máy bạn để lần sau mở là chạy ngay.</p>
+    </div>
+  </section>
 
   <div class="screenarea">
     <div class="device" id="calc">
@@ -260,9 +390,8 @@
   </div>
 
   <footer class="bar bottom">
-    <button class="btn" id="barRom" type="button">Nạp ROM</button>
-    <button class="btn" id="barLauncher" type="button">Launcher</button>
-    <button class="btn" id="barRam" type="button">RAM</button>
+    <button class="btn" id="barRom" type="button">ROM</button>
+    <button class="btn" id="barRam" type="button">Nạp RAM</button>
     <button class="btn" id="barOn" type="button">ON</button>
   </footer>
 
@@ -275,13 +404,13 @@
 <aside class="drawer" id="drawer" aria-hidden="true" aria-label="Tính năng">
   <div class="dr-head">
     <h2>Tính năng</h2>
-    <span class="tag">fx-580VN X</span>
+    <span class="tag" id="drTag">CASIO LAB</span>
     <button class="dr-x" id="drClose" aria-label="Đóng">✕</button>
   </div>
 
   <div class="dr-body">
     <div class="dr-sec">
-      <h3>Trạng thái</h3>
+      <h3>Thông số</h3>
       <div class="dr-stats">
         <div><span>Model</span><b id="stModel">—</b></div>
         <div><span>Phím</span><b id="stKeys">—</b></div>
@@ -289,78 +418,9 @@
         <div><span>SP</span><b id="stSp">—</b></div>
         <div><span>Tốc độ</span><b id="stSpeed">—</b></div>
         <div><span>Chu kỳ</span><b id="stCyc">0</b></div>
+        <div><span>ROM</span><b id="stRom">—</b></div>
+        <div><span>LCD</span><b id="stLcd">—</b></div>
       </div>
-    </div>
-
-    <div class="dr-sec">
-      <h3>ROM của máy</h3>
-      <div class="dr-row">
-        <label class="btn primary wide">📂 Nạp rom.bin
-          <input type="file" id="romFile" accept=".bin,.rom,application/octet-stream" hidden>
-        </label>
-      </div>
-      <p class="dr-note" id="romInfo">App <b>không kèm ROM</b>. Bạn nạp bản dump fx-580VN X (CY-298A, 256 KB) của chính mình.</p>
-      <div class="dr-row" style="margin-top:8px"><button class="btn" id="btnForget">🗑 Xoá ROM đã lưu</button></div>
-    </div>
-
-    <div class="dr-sec">
-      <h3>Launcher &amp; RAM</h3>
-      <div class="dr-row">
-        <button class="btn primary" id="btnLauncher">🚀 Chạy launcher</button>
-        <button class="btn" id="btnRam">🧠 Chỉnh sửa RAM</button>
-      </div>
-      <p class="dr-note" id="launcherInfo">Chạy payload đang có trong RAM tại <b>0xE9E0</b> (giữ phím <b>=</b> để firmware nhảy vào).</p>
-
-      <label class="dr-lbl" for="payloadHex">Dán hex payload vào đây (tối đa 1022 byte)</label>
-      <textarea class="dr-hex" id="payloadHex" rows="3" spellcheck="false"
-                autocapitalize="off" autocomplete="off" autocorrect="off"
-                placeholder="3E 01 5B A8 …  (dán cách dấu cách hoặc viết liền 3E015BA8…)"></textarea>
-      <div class="dr-row">
-        <button class="btn primary" id="payloadWrite">Ghi hex → RAM 0xE9E0</button>
-        <button class="btn" id="payloadRun">Ghi &amp; chạy</button>
-      </div>
-      <p class="dr-note">Hex dán vào là <b>mã máy</b> của payload (mỗi byte 2 ký tự). Ghi xong bấm <b>Chạy launcher</b>, hoặc bấm thẳng <b>Ghi &amp; chạy</b>.</p>
-
-      <div id="ramPanel" hidden>
-        <div class="dr-row" style="margin-top:8px">
-          <input class="dr-inp" id="ramAddr" value="E9E0" maxlength="4" spellcheck="false" aria-label="Địa chỉ RAM (hex)">
-          <button class="btn" id="ramRead">Đọc</button>
-          <button class="btn" id="ramPrev">◀</button>
-          <button class="btn" id="ramNext">▶</button>
-        </div>
-        <textarea class="dr-hex" id="ramHex" rows="3" spellcheck="false" aria-label="Byte RAM dạng hex"></textarea>
-        <div class="dr-row">
-          <button class="btn primary" id="ramWrite">Ghi vào RAM</button>
-          <button class="btn" id="ramSample">Payload mẫu</button>
-        </div>
-        <p class="dr-note">Hex từng byte, cách nhau bằng dấu cách. Địa chỉ tính theo hex (không cần 0x).</p>
-      </div>
-    </div>
-
-    <div class="dr-sec">
-      <h3>Máy tính</h3>
-      <div class="dr-row">
-        <button class="btn" id="btnPause">⏸ Tạm dừng</button>
-        <button class="btn" id="btnPower">⏻ ON / khởi động lại</button>
-      </div>
-      <p class="dr-note">Sau khi nạp ROM, máy chạy liên tục như máy thật — bấm phím là thấy kết quả trên LCD.</p>
-    </div>
-
-    <div class="dr-sec">
-      <h3>Hiển thị</h3>
-      <label class="dr-range">Tương phản <input type="range" id="contrast" min="0" max="100" value="50"></label>
-      <label class="dr-check"><input type="checkbox" id="optVibe"> Rung khi bấm phím (nếu máy hỗ trợ)</label>
-      <div class="dr-row" style="margin-top:9px">
-        <button class="btn" id="btnFull">⛶ Toàn màn hình</button>
-      </div>
-    </div>
-
-    <div class="dr-sec">
-      <h3>Chẩn đoán</h3>
-      <div class="dr-row">
-        <a class="btn wide" href="./debug.html">🔧 Trang kỹ thuật (RAM / launcher)</a>
-      </div>
-      <p class="dr-note">Xem D139, bộ nhớ RAM, chạy từng khối, nhật ký chi tiết.</p>
     </div>
 
     <div class="dr-sec">
@@ -369,6 +429,40 @@
     </div>
   </div>
 </aside>
+
+<div class="scrim" id="ramScrim"></div>
+
+<div id="ramPop" role="dialog" aria-modal="true" aria-labelledby="ramPopTitle">
+  <div class="pop-h">
+    <h3 id="ramPopTitle">Nạp RAM &amp; Launcher</h3>
+    <button class="pop-x" id="popClose" aria-label="Đóng">✕</button>
+  </div>
+
+  <label class="dr-lbl" for="payloadHex">Hex payload → 0xE9E0 (tối đa 1022 byte)</label>
+  <textarea class="dr-hex" id="payloadHex" rows="4" spellcheck="false"
+            autocapitalize="off" autocomplete="off" autocorrect="off"
+            placeholder="3E 01 5B A8 …  hoặc viết liền 3E015BA8…"></textarea>
+  <div class="dr-row">
+    <button class="btn primary" id="payloadWrite">Ghi vào RAM</button>
+    <button class="btn" id="payloadRun">Ghi &amp; chạy</button>
+  </div>
+  <div class="dr-row" style="margin-top:8px">
+    <button class="btn" id="ramSample">Payload mẫu</button>
+    <button class="btn primary" id="btnLauncher">🚀 Launcher</button>
+  </div>
+
+  <div class="sep"></div>
+
+  <label class="dr-lbl" for="ramAddr">Xem / sửa RAM</label>
+  <div class="dr-row">
+    <input class="dr-inp" id="ramAddr" value="E9E0" maxlength="4" spellcheck="false" aria-label="Địa chỉ RAM (hex)">
+    <button class="btn" id="ramRead">Đọc</button>
+    <button class="btn" id="ramPrev">◀</button>
+    <button class="btn" id="ramNext">▶</button>
+  </div>
+  <textarea class="dr-hex" id="ramHex" rows="2" spellcheck="false" aria-label="Byte RAM dạng hex"></textarea>
+  <div class="dr-row"><button class="btn" id="ramWrite">Ghi 32 byte trên</button></div>
+</div>
 
 <script type="module">
 import { createEmu, parseHex, PHASE, keys as loadKeys, initEmu } from "./emu/runner.js";
@@ -621,8 +715,12 @@ function pressKey(item, el) {
   heldItem = item; heldEl = el;
   pressCycles = session.status().cycles;
   session.press(item.ki, item.ko);
+  // Chạy đủ vài chu kỳ quét NGAY khi vừa bấm: máy thật quét ma trận theo chu kỳ
+  // CPU, nên nếu chỉ dựa vào vòng rAF (bị iOS bóp khi cuộn/vẽ) thì phím bấm
+  // nhanh sẽ không được thấy => gõ 10 số chỉ hiện 6. Bước này rẻ (~0,6 ms).
+  session.step(SCAN_CYCLES);
   window.__pressCount = (window.__pressCount || 0) + 1;   // đếm để tự kiểm tra
-  if ($("optVibe").checked && navigator.vibrate) { try { navigator.vibrate(8); } catch (_) {} }
+  if (navigator.vibrate) { try { navigator.vibrate(8); } catch (_) {} }
 }
 
 function forceRelease() {
@@ -710,14 +808,12 @@ function startLoop() {
   running = true;
   lastT = 0; frames = 0;
   rafId = requestAnimationFrame(tick);
-  $("btnPause").textContent = "⏸ Tạm dừng";
 }
 
 function stopLoop() {
   running = false;
   if (rafId) cancelAnimationFrame(rafId);
   rafId = 0;
-  $("btnPause").textContent = "▶ Tiếp tục";
 }
 
 function updateStats() {
@@ -727,7 +823,13 @@ function updateStats() {
   $("stSp").textContent = "0x" + st.sp.toString(16).toUpperCase().padStart(4, "0");
   $("stCyc").textContent = Math.round(st.cycles).toLocaleString("vi-VN");
   $("stSpeed").textContent = running ? fps + " fps" : "dừng";
-  $("stModel").textContent = session.modelName().replace("Casio ", "");
+  const nm = session.modelName().replace("Casio ", "");
+  $("stModel").textContent = nm;
+  const sr = $("stRom"), sl = $("stLcd");
+  if (sr) sr.textContent = (session.rom ? Math.round(session.rom.length / 1024) + " KB" : "—");
+  if (sl) sl.textContent = session.lcd ? session.lcd.width + "×" + session.lcd.height : "—";
+  const t = $("barTitle"); if (t) t.textContent = nm;
+  const g = $("drTag"); if (g) g.textContent = nm;
 }
 
 /* ---------------- nhớ ROM giữa các lần mở (IndexedDB) ---------------- */
@@ -774,6 +876,63 @@ function stripMacBinary(bytes) {
   return { bytes, stripped: false };
 }
 
+/* ---------------- nhận diện model từ ROM ---------------- */
+/* Chỉ hai dòng máy được hỗ trợ: fx-580VN X (CY-298A) và fx-880VN X (880BTG).
+   Cách nhận: đọc mã "CY-###" in trong ROM; nếu không thấy thì boot thử từng
+   model và chọn model cho ra màn hình LCD có nhiều điểm sáng nhất. */
+const MODEL_INFO = {
+  fx580vnx: { name: "fx-580VN X", code: "CY-298A", face: "./face.png", faceOfficial: true },
+  fx880btg: { name: "fx-880VN X", code: "CY-3xx", face: "./face.png", faceOfficial: false },
+};
+
+function romCode(rom) {
+  const tail = rom.subarray(Math.max(0, rom.length - 0x4000));
+  let txt = "";
+  for (let i = 0; i < tail.length; i++) txt += String.fromCharCode(tail[i]);
+  const m = txt.match(/CY-[0-9]{3}[A-Z]?/);
+  return m ? m[0] : "";
+}
+
+function lcdScore(sess) {
+  try {
+    const px = sess.render();
+    let lit = 0;
+    for (let i = 0; i < px.length; i++) if (px[i]) lit++;   // render() trả 0/1 cho từng điểm
+    return lit;
+  } catch (_) { return 0; }
+}
+
+async function detectModel(rom) {
+  const code = romCode(rom);
+  // Mã in trong ROM là dấu hiệu chắc chắn nhất: fx-580VN X = CY-298A.
+  let guess = "";
+  if (/^CY-298/i.test(code)) guess = "fx580vnx";
+  else if (/^CY-3\d\d/i.test(code)) guess = "fx880btg";
+
+  const order = [];
+  if (guess) order.push(guess);
+  for (const id of ["fx580vnx", "fx880btg"]) if (!order.includes(id)) order.push(id);
+
+  let best = null;
+  for (const id of order) {
+    try {
+      const sess = await createEmu(rom, id);
+      sess.reset();
+      sess.boot(2000000, 250000);
+      const score = lcdScore(sess);
+      log("Thử " + id + ": LCD " + score + " điểm sáng.");
+      if (!best || score > best.score) best = { id, session: sess, score, code };
+      if (guess && id === guess) break;        // đúng mã máy -> chốt luôn
+      if (!guess && score > 40) break;         // không có mã: chọn model hiện rõ màn hình
+    } catch (err) {
+      log("Thử " + id + " lỗi: " + err.message);
+    }
+  }
+  if (!best) return null;
+  if (!guess && best.score < 5) log("CẢNH BÁO: không đọc được mã máy, màn hình gần như trống.");
+  return best;
+}
+
 async function bootWithRom(raw) {
   if (booting) return;
   booting = true;
@@ -785,16 +944,28 @@ async function bootWithRom(raw) {
     $("stModel").textContent = "đang nạp…";
     log("Nạp ROM " + rom.length.toLocaleString("vi-VN") + " byte" + (prep.stripped ? " (bỏ header MacBinary)" : "") + "…");
 
-    session = await createEmu(rom, "fx580vnx");
-    session.reset();
-    session.boot(2000000, 250000);     // chạy firmware tới màn hình chính
+    $("romInfo").innerHTML = "Đang nhận diện model…";
+    const hit = await detectModel(rom);
+    if (!hit) throw new Error("Không model nào boot được với ROM này (chỉ hỗ trợ fx-580VN X và fx-880VN X).");
+
+    session = hit.session;
     drawLcd(session.render());
 
+    const info = MODEL_INFO[hit.id] || { name: session.modelName() };
     $("romInfo").innerHTML =
-      '<span class="ok">✓ ROM ' + rom.length.toLocaleString("vi-VN") + " byte</span> · " + session.modelName() +
-      (session.oddPcFixed ? ' · <span class="ok">core đã vá PC lẻ</span>' : ' · <span class="warn">core cũ (mask PC từng bước)</span>');
-    setHint("Máy đã bật — bấm phím như máy thật, hoặc <b>☰</b> để chạy game");
-    log("Firmware đã boot: " + session.modelName() + ", ROM " + rom.length + " B.");
+      '<span class="ok">✓ ' + info.name + "</span> · ROM " + rom.length.toLocaleString("vi-VN") + " byte" +
+      (hit.code ? ' · mã <b>' + hit.code + "</b>" : "") +
+      (session.oddPcFixed ? ' · <span class="ok">core đã vá PC lẻ</span>' : ' · <span class="warn">core cũ</span>');
+    document.body.classList.add("has-rom");
+    $("barTitle").textContent = info.name;
+    $("drTag").textContent = info.name;
+    if (info.face && info.face !== "./face.png") $("calc").style.backgroundImage = 'url("' + info.face + '")';
+    log("Nhận diện: " + info.name + " (" + hit.id + ")" + (hit.code ? " — " + hit.code : "") + ".");
+    if (!info.faceOfficial) {
+      setHint("Chưa có ảnh mặt máy " + info.name + " — đang dùng tạm mặt 580VN X, bố cục phím giữ nguyên.");
+    } else {
+      setHint("");
+    }
 
     $("btnMenu").classList.remove("pulse");
     startLoop();
@@ -887,14 +1058,14 @@ function writePayloadHex(quiet) {
   return n;
 }
 $("payloadWrite").addEventListener("click", () => {
-  if (writePayloadHex()) { if (!ramPanel.hidden) ramReadAt(PAYLOAD_ORG); }
+  if (writePayloadHex()) ramReadAt(PAYLOAD_ORG);
 });
 $("payloadRun").addEventListener("click", () => {
   if (writePayloadHex()) runLauncher();
 });
 
 /* ---------------- chỉnh sửa RAM ---------------- */
-const ramAddr = $("ramAddr"), ramHex = $("ramHex"), ramPanel = $("ramPanel");
+const ramAddr = $("ramAddr"), ramHex = $("ramHex");
 let ramCursor = PAYLOAD_ORG;
 
 function hex4(n) { return (n & 0xffff).toString(16).toUpperCase().padStart(4, "0"); }
@@ -922,11 +1093,18 @@ function ramWriteAt(addr, text) {
   if (!running) drawLcd(session.render());
 }
 
-$("btnRam").addEventListener("click", () => {
-  ramPanel.hidden = !ramPanel.hidden;
-  $("btnRam").classList.toggle("primary", !ramPanel.hidden);
-  if (!ramPanel.hidden) ramReadAt(ramCursor);
-});
+/* ---------- popup Nạp RAM / Launcher ---------- */
+function openRamPop() {
+  document.body.classList.add("ram-open");
+  $("ramPop").setAttribute("aria-hidden", "false");
+  if (session) ramReadAt(ramCursor);
+}
+function closeRamPop() {
+  document.body.classList.remove("ram-open");
+  $("ramPop").setAttribute("aria-hidden", "true");
+}
+$("popClose").addEventListener("click", closeRamPop);
+$("ramScrim").addEventListener("click", closeRamPop);
 
 $("ramRead").addEventListener("click", () => {
   const v = parseInt((ramAddr.value || "").replace(/^0x/i, ""), 16);
@@ -971,10 +1149,9 @@ function closeDrawer() {
 /* Thanh tính năng dưới: gọi lại đúng các nút đã có trong drawer. */
 (function wireBars() {
   const on = (id, fn) => { const b = $(id); if (b) b.addEventListener("click", fn); };
-  on("barRom", () => { const f = $("romFile"); if (f) f.click(); });
-  on("barLauncher", () => runLauncher());
-  on("barRam", () => { openDrawer(); if (ramPanel.hidden) $("btnRam").click(); });
-  on("barOn", () => { if (typeof powerCycle === "function") powerCycle(); });
+  on("barRom", () => showBootView());
+  on("barRam", () => openRamPop());
+  on("barOn", () => { if (session) powerCycle(); else showBootView(); });
 })();
 
 $("btnMenu").addEventListener("click", () => {
@@ -982,7 +1159,7 @@ $("btnMenu").addEventListener("click", () => {
 });
 $("drClose").addEventListener("click", closeDrawer);
 $("scrim").addEventListener("click", closeDrawer);
-window.addEventListener("keydown", (ev) => { if (ev.key === "Escape") closeDrawer(); });
+window.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { closeDrawer(); closeRamPop(); } });
 // vuốt sang trái để đóng
 let touchX = null;
 drawer.addEventListener("touchstart", (e) => { touchX = e.touches[0].clientX; }, { passive: true });
@@ -991,26 +1168,12 @@ drawer.addEventListener("touchend", (e) => {
   touchX = null;
 }, { passive: true });
 
-$("btnPause").addEventListener("click", () => {
-  if (!session) return;
-  if (running) { stopLoop(); log("Tạm dừng CPU."); } else { startLoop(); log("Chạy tiếp."); }
-  updateStats();
-});
-$("btnPower").addEventListener("click", powerCycle);
-$("btnForget").addEventListener("click", async () => {
-  await ROMDB.clear();
-  log("Đã xoá ROM đã lưu trên máy này.");
-  $("romInfo").innerHTML = "Đã xoá ROM đã lưu. Nạp lại rom.bin khi cần.";
-});
-$("contrast").addEventListener("input", (e) => {
-  contrast = +e.target.value;
-  if (session) drawLcd(session.render());
-});
-$("btnFull").addEventListener("click", () => {
-  const el = document.documentElement;
-  if (document.fullscreenElement) document.exitFullscreen();
-  else if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
-});
+/* Nút ROM trên thanh dưới: quay lại màn nạp ROM. */
+function showBootView() {
+  document.body.classList.remove("has-rom");
+  if (session) { stopLoop(); }
+  setHint("");
+}
 
 /* ---------------- bàn phím máy tính ---------------- */
 const PC_KEYS = {
@@ -1121,15 +1284,24 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   navigator.serviceWorker.register("./sw.js").catch(() => {});
 }
 
+/* Splash: logo hiện ~0,8 s rồi mờ dần, sau đó mới tới màn nạp ROM. */
+const splashStart = Date.now();
+function hideSplash() {
+  const wait = Math.max(0, 900 - (Date.now() - splashStart));
+  setTimeout(() => { const sp = $("splash"); if (sp) sp.classList.add("gone"); }, wait);
+}
+
 bootWasm().then(async () => {
   const saved = await ROMDB.load();
   if (saved && saved.length >= 0x10000) {
     log("Tự nạp lại ROM đã lưu (" + saved.length.toLocaleString("vi-VN") + " byte)…");
     await bootWithRom(saved);
   }
+  hideSplash();
 }).catch((err) => {
   log("Không khởi tạo được WASM: " + err.message);
   setHint('<span style="color:#b91c1c">Không tải được emulator — mở qua http(s):// hoặc bản IPA</span>');
+  hideSplash();
 });
 </script>
 </body>
