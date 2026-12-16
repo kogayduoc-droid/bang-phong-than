@@ -445,6 +445,15 @@
       </div>
     </div>
 
+    <div class="dr-sec" id="coreRow">
+      <h3>Lõi giả lập</h3>
+      <div class="dr-row">
+        <button class="btn" id="coreCem">⚡ Mượt (CasioEmuMsvc)</button>
+        <button class="btn" id="coreLegacy">🧩 Cũ (có launcher)</button>
+      </div>
+      <p class="dr-note" id="coreNote">—</p>
+    </div>
+
     <div class="dr-sec" id="probeRow">
       <h3>Máy 880</h3>
       <div class="dr-row"><button class="btn wide" id="skinBtn">🖼️ Dùng mặt máy 880 với ROM 580</button></div>
@@ -518,6 +527,31 @@
 
 <script type="module">
 import { createEmu, parseHex, PHASE, keys as loadKeys, initEmu } from "./emu/runner.js";
+
+/* ---------------- chọn lõi giả lập ----------------
+   "cem"    = lõi CasioEmuMsvc (WASM, chạy vòng lặp riêng theo đồng hồ thật):
+              mượt, phím ăn tự nhiên, chạy được cả fx-880BTG.
+   "legacy" = lõi casio-emu-rs cũ: chạy theo từng bước từ JS, có poke/peek nên
+              dùng được launcher/game RAM.
+   Mặc định "cem" (mượt); tự lùi về "legacy" nếu file lõi không tải được. */
+let coreKind = (() => {
+  try { return localStorage.getItem("casio.core") || "cem"; } catch (_) { return "cem"; }
+})();
+function legacyCore() { return coreKind === "legacy"; }
+
+async function newSession(rom, modelId) {
+  if (coreKind === "cem") {
+    try {
+      const m = await import("./emu/cem/adapter.js");
+      return await m.createEmu(rom, modelId);
+    } catch (err) {
+      coreKind = "legacy";
+      try { localStorage.setItem("casio.core", "legacy"); } catch (_) { /* bỏ */ }
+      log("Lõi mượt không dùng được (" + err.message + ") — chuyển sang lõi cũ.");
+    }
+  }
+  return await createEmu(rom, modelId);
+}
 
 /* Payload Flappy nhúng sẵn (giống lab/sample/flappy.hex) — không dùng fetch()
    để chạy được cả trong WKWebView với custom scheme casio://. */
@@ -932,16 +966,22 @@ function closeProbe() { document.body.classList.remove("probe-open"); }
 
 async function probeTry() {
   if (!session) { $("probeRes").textContent = "Chưa nạp ROM."; return; }
+  if (coreKind === "cem") {
+    $("probeRes").textContent = "Lõi mượt không cần dò mã: bảng KEY880 đã đúng (48/48 phím). Công cụ này chỉ dùng cho lõi cũ.";
+    return;
+  }
   const [ki, ko] = PROBE_CODES[probeIdx];
   $("probeRes").textContent = "Đang thử…";
   await new Promise((r) => setTimeout(r, 30));
   stopLoop();
   try {
-    session.reset();
-    session.boot(2000000, 250000);
+    await session.reset();
+    await session.boot(2000000, 250000);
     const before = session.render();
-    session.press(ki, ko); session.step(60000);
-    session.release(); session.step(60000);
+    session.press(ki, ko);
+    if (session.settle) await session.settle(120); else session.step(60000);
+    session.release();
+    if (session.settle) await session.settle(120); else session.step(60000);
     const after = session.render();
     let diff = 0;
     for (let i = 0; i < after.length; i++) if ((before[i] ? 1 : 0) !== (after[i] ? 1 : 0)) diff++;
@@ -962,6 +1002,24 @@ window.__probeSet = (ki, ko) => {          // để tự kiểm tra
   probeIdx = i; probeRefresh(); return true;
 };
 
+function refreshCoreButtons() {
+  const a = $("coreCem"), b = $("coreLegacy"), n = $("coreNote");
+  if (!a || !b) return;
+  a.classList.toggle("on", coreKind === "cem");
+  b.classList.toggle("on", coreKind === "legacy");
+  if (n) {
+    n.textContent = coreKind === "cem"
+      ? "Đang dùng lõi mượt: phím ăn tự nhiên, chạy được cả fx-880BTG. Không đọc/ghi RAM nên không có launcher."
+      : "Đang dùng lõi cũ: có launcher/game RAM, nhưng CPU chạy theo từng bước nên dễ khựng khi bấm nhanh.";
+  }
+}
+function setCore(kind) {
+  coreKind = kind;
+  try { localStorage.setItem("casio.core", kind); } catch (_) { /* bỏ */ }
+  refreshCoreButtons();
+  log("Đổi lõi: " + (kind === "cem" ? "mượt (CasioEmuMsvc)" : "cũ (có launcher)") + " — nạp lại ROM để áp dụng.");
+}
+
 $("skinBtn").addEventListener("click", () => {
   skin880 = !skin880;
   try { localStorage.setItem("casio.skin880", skin880 ? "1" : "0"); } catch (e) { /* bo qua */ }
@@ -969,6 +1027,10 @@ $("skinBtn").addEventListener("click", () => {
   applyModelUI(id);
   log(skin880 ? "Mặt máy: 880 (lõi vẫn là ROM đang nạp — phím dùng mã 580)." : "Mặt máy: 580VN X.");
 });
+
+$("coreCem") && $("coreCem").addEventListener("click", () => setCore("cem"));
+$("coreLegacy") && $("coreLegacy").addEventListener("click", () => setCore("legacy"));
+refreshCoreButtons();
 
 $("probeOpen").addEventListener("click", openProbe);
 $("probeClose").addEventListener("click", closeProbe);
@@ -1244,12 +1306,13 @@ async function detectModel(rom) {
   if (guess) order.push(guess);
   for (const id of ["fx580vnx", "fx880btg"]) if (!order.includes(id)) order.push(id);
 
-  let best = null;
+  let best = null, lastId = "";
   for (const id of order) {
     try {
-      const sess = await createEmu(rom, id);
-      sess.reset();
-      sess.boot(2000000, 250000);
+      const sess = await newSession(rom, id);
+      lastId = id;
+      await sess.reset();
+      await sess.boot(2000000, 250000);
       const score = lcdScore(sess);
       log("Thử " + id + ": LCD " + score + " điểm sáng.");
       if (!best || score > best.score) best = { id, session: sess, score, code };
@@ -1260,6 +1323,11 @@ async function detectModel(rom) {
     }
   }
   if (!best) return null;
+  // Lõi mượt chỉ có MỘT emulator: nếu máy thắng không phải máy vừa tạo thì tạo lại.
+  if (coreKind === "cem" && lastId !== best.id) {
+    best.session = await newSession(rom, best.id);
+    await best.session.boot(2000000, 250000);
+  }
   if (!guess && best.score < 5) log("CẢNH BÁO: không đọc được mã máy, màn hình gần như trống.");
   return best;
 }
@@ -1315,11 +1383,11 @@ async function bootWithRom(raw) {
   }
 }
 
-function powerCycle() {
+async function powerCycle() {
   if (!session) { log("Chưa nạp ROM."); return; }
   stopLoop();
-  session.reset();
-  session.boot(2000000, 250000);
+  await session.reset();
+  await session.boot(2000000, 250000);
   drawLcd(session.render());
   startLoop();
   updateStats();
@@ -1340,6 +1408,7 @@ const PAYLOAD_ORG = 0xE9E0;    // nơi launcher PDF copy payload (xem runner.js)
 const PAYLOAD_MAX = 0x3FE;     // 1022 byte
 
 function payloadFromRam() {
+  if (!legacyCore()) return null;
   if (!session) return null;
   let end = PAYLOAD_MAX;
   while (end > 0 && session.peek(PAYLOAD_ORG + end - 1) === 0) end--;
@@ -1352,6 +1421,10 @@ function payloadFromRam() {
 function runLauncher() {
   if (!session) { log("Chưa nạp ROM — bấm ☰ → Nạp rom.bin."); openDrawer(); return; }
   const bytes = payloadFromRam();
+  if (!legacyCore()) {
+    log("Launcher cần lõi cũ (đọc/ghi RAM): ☰ → Lõi giả lập → “Lõi cũ (có launcher)”.");
+    return;
+  }
   if (!bytes) {
     log("RAM 0xE9E0 đang trống — dùng “Chỉnh sửa RAM” để nạp payload trước.");
     openDrawer();
@@ -1378,6 +1451,7 @@ $("btnLauncher").addEventListener("click", () => { runLauncher(); });
 /* Dán hex payload -> ghi thẳng vào RAM 0xE9E0 (không cần mở bảng RAM). */
 const payloadHex = $("payloadHex");
 function writePayloadHex(quiet) {
+  if (!legacyCore()) { if (!quiet) log("Lõi mượt không đọc/ghi RAM — vào ☰ → Lõi giả lập → chọn lõi cũ để dùng launcher."); return 0; }
   if (!session) { log("Chưa nạp ROM — bấm ☰ → Nạp rom.bin trước."); return 0; }
   const txt = (payloadHex.value || "").trim();
   if (!txt) { if (!quiet) log("Chưa dán hex payload."); return 0; }
@@ -1406,6 +1480,7 @@ let ramCursor = PAYLOAD_ORG;
 function hex4(n) { return (n & 0xffff).toString(16).toUpperCase().padStart(4, "0"); }
 
 function ramReadAt(addr) {
+  if (!legacyCore()) { log("Lõi mượt không đọc RAM — chọn lõi cũ trong ☰ → Lõi giả lập."); return; }
   if (!session) { log("Chưa nạp ROM."); return; }
   ramCursor = addr & 0xffff;
   ramAddr.value = hex4(ramCursor);
@@ -1416,6 +1491,7 @@ function ramReadAt(addr) {
 }
 
 function ramWriteAt(addr, text) {
+  if (!legacyCore()) { log("Lõi mượt không ghi RAM — chọn lõi cũ trong ☰ → Lõi giả lập."); return; }
   if (!session) { log("Chưa nạp ROM."); return; }
   const bytes = (text.match(/[0-9a-fA-F]{1,2}/g) || []).map((x) => parseInt(x, 16));
   if (!bytes.length) { log("Không có byte hex nào để ghi."); return; }

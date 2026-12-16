@@ -42,6 +42,7 @@ on:
       - "lab/index.html"
       - "lab/emu/runner.js"
       - "lab/emu/pkg/**"
+      - "lab/emu/cem/**"
       - "lab/sample/**"
 
 jobs:

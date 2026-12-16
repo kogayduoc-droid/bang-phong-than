@@ -321,3 +321,32 @@ của GitHub, `lab/emu/cem/` là bản **tự dựng trong CI của repo này**:
 * Khung hình: `update_frame()` rồi đọc RGBA ở `frame_ptr()` (192×63, alpha =
   độ đậm mực; camera đã trộn hai lớp 1/3 + 2/3 như máy thật).
 * Chưa nhúng vào app: đây mới là bước kiểm chứng. Máy 880 vẫn đang dùng lõi cũ.
+
+## Lõi mượt cho cả 580 lẫn 880 (mặc định từ 2026-12-16)
+
+App có **hai lõi**, chọn trong ☰ → **Lõi giả lập**:
+
+| Lõi | Dùng khi | Ưu / nhược |
+|---|---|---|
+| **Mượt — CasioEmuMsvc** (mặc định) | dùng máy hằng ngày, cả fx-580VN X và fx-880BTG | CPU chạy vòng lặp riêng theo đồng hồ thật ⇒ bấm phím tự nhiên, không khựng; **không** đọc/ghi RAM nên không có launcher |
+| **Cũ — casio-emu-rs** | cần launcher/game RAM, xem/sửa RAM | có `poke/peek` + launcher; CPU chạy theo từng bước gọi từ JS nên dễ khựng khi bấm nhanh |
+
+Cách nối: `lab/emu/cem/adapter.js` bọc lõi WASM thành đúng API cũ
+(`createEmu/press/release/step/render/reset/boot/status`), nên `play.html` chỉ
+đổi một chỗ. Vài điểm cần biết:
+
+* Lõi là **singleton** — tạo Session mới là thay máy đang chạy.
+* Lõi chạy theo **thời gian thực** ⇒ `boot()`/`reset()` phải `await`.
+* Phím gửi qua `casioemu_core_button_event(kiko, 1/0)` với
+  `kiko = (log2(ko) << 4) | log2(ki)`; ON = `0xFF`.
+* Firmware quét bàn phím ~100 ms một vòng, nên adapter **giữ mỗi phím ≥120 ms**
+  và nghỉ ≥50 ms giữa hai phím; các lần bấm xếp hàng nên gõ nhanh 10 lần vẫn ra
+  đủ 10 ký tự (test: `node lab/emu/cem/adapter.test.mjs` → 9/9).
+* Khung hình lõi xuất ra 192×63 (bỏ hàng trạng thái). CI của repo **vá**
+  `core_api.cpp` để giữ hàng đó ⇒ app nhận đúng 192×64 khớp ô LCD trên mặt máy.
+* Nếu file lõi không tải được (mạng chặn, thiếu file) app **tự lùi** về lõi cũ
+  và ghi vào nhật ký.
+
+File lõi nằm ở `lab/emu/cem/` (`CasioEmuCore.js/.wasm/.data`, ~3,4 MB, do
+workflow `.github/workflows/build-cem-core.yml` dựng từ commit ghim trong
+`VERSION.txt`) và được nhúng vào .ipa cùng `lab/`.
