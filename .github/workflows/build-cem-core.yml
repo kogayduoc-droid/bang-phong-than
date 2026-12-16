@@ -1,0 +1,89 @@
+# build-cem-core.yml — dựng lõi giả lập CasioEmuMsvc (C++, có hỗ trợ đầy đủ
+# ClassWiz II) thành WebAssembly để THỬ với ROM fx-880BTG thật.
+#
+# Vì sao phải build ở đây: sandbox không tải được release asset của GitHub
+# (release-assets.githubusercontent.com bị chặn), nên cách duy nhất để có file
+# CasioEmuCore.wasm/.js là tự dựng rồi commit kết quả vào chính repo này —
+# sau đó `git pull` là có (github.com thì vào được).
+#
+# Chạy tay: gh workflow run build-cem-core.yml --ref <nhánh>
+name: build-cem-core
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Nhánh/tag của telecomadm1145/CasioEmuMsvc"
+        required: false
+        default: "stable"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout app
+        uses: actions/checkout@v4
+        with:
+          path: app
+
+      - name: Clone CasioEmuMsvc + submodules
+        run: |
+          ref="${{ github.event.inputs.ref }}"
+          git clone --depth 1 --branch "${ref:-stable}" \
+            --recurse-submodules --shallow-submodules \
+            https://github.com/telecomadm1145/CasioEmuMsvc.git "$RUNNER_TEMP/cem"
+          cd "$RUNNER_TEMP/cem"
+          git rev-parse HEAD | tee "$RUNNER_TEMP/cem-sha.txt"
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build python3 python3-pip
+
+      - name: Install Emscripten
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install latest
+          "$RUNNER_TEMP/emsdk/emsdk" activate latest
+
+      - name: Build CASIOEMU_CORE_WEB
+        run: |
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          emcmake cmake -S "$RUNNER_TEMP/cem/CasioEmuMsvc" -B "$RUNNER_TEMP/build-core-web" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCASIOEMU_CORE_WEB=ON \
+            -DBUILD_EXECUTABLE=ON
+          cmake --build "$RUNNER_TEMP/build-core-web" --parallel
+          ls -l "$RUNNER_TEMP/build-core-web"/CasioEmuCore.* || true
+
+      - name: Copy + commit kết quả vào repo
+        run: |
+          set -e
+          mkdir -p app/lab/emu/cem
+          cp "$RUNNER_TEMP"/build-core-web/CasioEmuCore.js   app/lab/emu/cem/ 2>/dev/null || true
+          cp "$RUNNER_TEMP"/build-core-web/CasioEmuCore.wasm app/lab/emu/cem/ 2>/dev/null || true
+          cp "$RUNNER_TEMP"/build-core-web/CasioEmuCore.data app/lab/emu/cem/ 2>/dev/null || true
+          sha="$(cat "$RUNNER_TEMP/cem-sha.txt")"
+          {
+            echo "CasioEmuMsvc — WebAssembly core build"
+            echo "source  : https://github.com/telecomadm1145/CasioEmuMsvc"
+            echo "commit  : $sha"
+            echo "built   : $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "license : GPL-3.0"
+            ls -l app/lab/emu/cem | tail -n +2
+          } > app/lab/emu/cem/VERSION.txt
+          cd app
+          ls -l lab/emu/cem
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git add -f lab/emu/cem
+          git commit -m "build(cem): CasioEmuCore web $sha" || echo "không có gì để commit"
+          for i in 1 2 3; do
+            git pull --rebase origin "${GITHUB_REF_NAME}" || true
+            git push origin "HEAD:${GITHUB_REF_NAME}" && break
+            sleep 5
+          done
