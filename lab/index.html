@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-512.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CASIO LAB">
+<meta name="description" content="Xem, sửa, dịch ngược và patch mã máy game RAM của Casio fx-580VN X. Không cần ROM.">
+<title>CASIO LAB — vọc game RAM fx-580VN X</title>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#1e293b; --panel2:#243346; --line:#334155;
+    --txt:#e2e8f0; --dim:#94a3b8; --acc:#38bdf8; --ok:#4ade80; --warn:#fbbf24; --bad:#f87171;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{
+    background:var(--bg);color:var(--txt);
+    font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    display:flex;flex-direction:column;
+  }
+  header{
+    padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  }
+  header h1{margin:0;font-size:15px;letter-spacing:.5px}
+  header h1 span{color:var(--acc)}
+  .tag{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:99px;padding:1px 8px}
+  nav{display:flex;gap:6px;padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto}
+  nav button{
+    background:var(--panel2);color:var(--dim);border:1px solid var(--line);border-radius:8px;
+    padding:7px 13px;font:inherit;font-size:13px;white-space:nowrap;cursor:pointer;
+  }
+  nav button[aria-selected="true"]{background:var(--acc);color:#082f49;border-color:var(--acc);font-weight:700}
+  main{flex:1;overflow:auto;padding:12px}
+  section{display:none;max-width:1100px;margin:0 auto}
+  section.on{display:block}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+  .card h2{margin:0 0 8px;font-size:13px;color:var(--acc);letter-spacing:.6px;text-transform:uppercase}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  button.btn,label.btn,a.btn{
+    background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:9px;
+    padding:9px 14px;font:inherit;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;
+  }
+  button.btn:active,label.btn:active,a.btn:active{transform:scale(.97)}
+  button.btn.primary{background:var(--acc);color:#082f49;border-color:var(--acc);font-weight:700}
+  button.btn.danger{background:#3f1d1d;color:var(--bad);border-color:#7f1d1d}
+  input[type=text],input[type=number],select{
+    background:#0b1220;color:var(--txt);border:1px solid var(--line);border-radius:8px;
+    padding:8px 10px;font:inherit;font-size:13px;width:100%;
+  }
+  .grid{display:grid;gap:8px}
+  .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .hexdump{overflow-x:auto;background:#0b1220;border:1px solid var(--line);border-radius:8px;padding:10px;
+    font-size:12px;line-height:1.6;white-space:pre;max-height:420px;overflow-y:auto}
+  .hexdump .a{color:var(--acc)}
+  .hexdump .z{color:#475569}
+  .hexdump .sel{background:var(--acc);color:#082f49;border-radius:2px}
+  .hexdump .mod{background:#7c2d12;color:#fed7aa;border-radius:2px}
+  .dis{overflow:auto;background:#0b1220;border:1px solid var(--line);border-radius:8px;font-size:12px;max-height:440px}
+  .dis table{border-collapse:collapse;width:100%}
+  .dis td{padding:2px 8px;white-space:nowrap;vertical-align:top}
+  .dis td.ad{color:var(--acc)}
+  .dis td.by{color:#64748b}
+  .dis td.tx{color:var(--txt)}
+  .dis tr.data td.tx{color:var(--bad)}
+  .dis tr:hover td{background:#172033}
+  .k{color:var(--dim)} .v{color:var(--txt)}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+  .stat{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--dim)}
+  .stat b{color:var(--txt);font-weight:600}
+  canvas{background:#0b1220;border:1px solid var(--line);border-radius:10px;width:100%;max-width:420px;
+    image-rendering:pixelated;display:block;margin:0 auto}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#020617;
+    border:1px solid var(--acc);color:var(--txt);padding:10px 16px;border-radius:10px;font-size:13px;
+    max-width:90vw;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast.on{opacity:1}
+  .note{font-size:12px;color:var(--dim);border-left:2px solid var(--warn);padding-left:10px;margin-top:8px}
+  .sprites{display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:3px}
+  .sprites canvas{background:#000;border:1px solid var(--line);border-radius:3px;width:100%;max-width:none;cursor:pointer}
+  .sprites canvas:hover{outline:2px solid var(--acc)}
+  @media(max-width:520px){ .g3{grid-template-columns:repeat(2,minmax(0,1fr))} header h1{font-size:13px} }
+</style>
+</head>
+<body>
+<header>
+  <h1>CASIO <span>LAB</span></h1>
+  <span class="tag">fx-580VN X · RAM game</span>
+  <span class="tag" id="filetag">sample: flappy payload</span>
+  <a class="btn primary" href="./play.html" style="margin-left:auto;text-decoration:none">▶ Chạy game (emulator)</a>
+</header>
+
+<nav id="tabs" role="tablist">
+  <button role="tab" data-tab="mem" aria-selected="true">Bộ nhớ &amp; sửa</button>
+  <button role="tab" data-tab="dis" aria-selected="false">Disassemble</button>
+  <button role="tab" data-tab="run" aria-selected="false">Chạy thử</button>
+  <button role="tab" data-tab="sprite" aria-selected="false">Sprite</button>
+  <button role="tab" data-tab="help" aria-selected="false">Hướng dẫn</button>
+</nav>
+
+<main>
+  <!-- ================= MEMORY ================= -->
+  <section id="tab-mem" class="on">
+    <div class="card">
+      <h2>Nạp dữ liệu</h2>
+      <div class="row" style="margin-bottom:8px">
+        <label class="btn">📁 Mở hex / bin
+          <input type="file" id="file" accept=".hex,.txt,.bin,.asm" hidden>
+        </label>
+        <select id="sample" style="flex:1;min-width:150px">
+          <option value="flappy-payload">Flappy payload (768B @0xE9E0)</option>
+          <option value="flappy-launcher">Flappy launcher (76B @0xD180)</option>
+        </select>
+        <button class="btn" id="loadSample">Nạp</button>
+      </div>
+      <div class="grid g2">
+        <div><span class="k">Địa chỉ nạp (hex)</span><input type="text" id="base" value="0xE9E0"></div>
+        <div><span class="k">Byte order</span>
+          <select id="order">
+            <option value="le">Little-endian (đúng chuẩn nX-U8)</option>
+            <option value="swap">Swap 2 byte (nếu hex ghi kiểu word)</option>
+          </select>
+        </div>
+      </div>
+      <div class="stat" style="margin-top:10px">
+        <span>Kích thước: <b id="s-size">—</b></span>
+        <span>Word: <b id="s-words">—</b></span>
+        <span>Kết thúc: <b id="s-end">—</b></span>
+        <span>Đã sửa: <b id="s-mod">0</b> byte</span>
+        <span>Trong RAM 0xD000–0xEFFF: <b id="s-ram">—</b></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Hex dump — bấm vào byte để sửa</h2>
+      <div class="hexdump" id="dump">Chưa nạp dữ liệu.</div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn primary" id="export">⬇ Xuất .hex</button>
+        <button class="btn" id="exportBin">⬇ Xuất .bin</button>
+        <button class="btn danger" id="reset">↺ Khôi phục bản gốc</button>
+      </div>
+      <div class="note">Sửa ở đây rồi xuất .hex là bạn có bản game đã chỉnh — gõ vào máy thật được.</div>
+    </div>
+  </section>
+
+  <!-- ================= DISASM ================= -->
+  <section id="tab-dis">
+    <div class="card">
+      <h2>Disassemble nX-U8/100</h2>
+      <div class="row" style="margin-bottom:10px">
+        <span class="k">Base:</span><input type="text" id="disBase" value="0xE9E0" style="width:120px">
+        <select id="disOrder" style="width:auto">
+          <option value="le">little-endian</option>
+          <option value="swap">swap 2 byte</option>
+        </select>
+        <button class="btn primary" id="doDis">Dịch ngược</button>
+      </div>
+      <div class="stat" style="margin-bottom:10px">
+        <span>Lệnh đọc được: <b id="d-ok">—</b></span>
+        <span>Byte lạ (.DB): <b id="d-bad">—</b></span>
+        <span>Tỉ lệ dịch được: <b id="d-pct">—</b></span>
+      </div>
+      <div class="dis" id="disOut"><div style="padding:12px;color:var(--dim)">Bấm "Dịch ngược".</div></div>
+      <div class="note">Byte đỏ = không khớp bảng opcode (dữ liệu hoặc byte-order khác). <b>Đây là chỗ đáng nghiên cứu nhất</b> — xem tab Hướng dẫn.</div>
+    </div>
+  </section>
+
+  <!-- ================= RUN ================= -->
+  <section id="tab-run">
+    <div class="card">
+      <h2>Chạy thử trong trình mô phỏng rút gọn</h2>
+      <p style="margin:0 0 10px;color:var(--dim);font-size:12.5px">
+        Trình mô phỏng này chạy được các vòng lặp/so sánh của game, nhưng
+        <b>game RAM gọi vào ROM</b> để vẽ màn hình và đọc phím — nên nó sẽ dừng đúng ở chỗ đó.
+        Mục đích: kiểm tra patch của bạn có làm hỏng luồng chạy không.
+      </p>
+      <div class="row">
+        <button class="btn primary" id="runBtn">▶ Chạy</button>
+        <span class="k">Số bước:</span><input type="number" id="budget" value="5000" style="width:110px">
+        <span class="k">Entry:</span><input type="text" id="entry" value="0xE9E0" style="width:110px">
+      </div>
+      <div class="grid g2" style="margin-top:12px">
+        <div><span class="k">Trạng thái</span><div id="runState" class="v">chưa chạy</div></div>
+        <div><span class="k">Số bước đã chạy</span><div id="runSteps" class="v">0</div></div>
+        <div><span class="k">PC hiện tại</span><div id="runPc" class="v">—</div></div>
+        <div><span class="k">PTR/thanh ghi</span><div id="runRegs" class="v" style="font-size:12px">—</div></div>
+      </div>
+      <div style="margin-top:12px"><span class="k">Trace 12 lệnh đầu</span>
+        <pre id="runTrace" style="background:#0b1220;border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;font-size:12px;margin:6px 0 0">—</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SPRITE ================= -->
+  <section id="tab-sprite">
+    <div class="card">
+      <h2>Giải sprite — đoán bitmap 1-bit</h2>
+      <div class="row" style="margin-bottom:10px">
+        <span class="k">Từ offset</span><input type="text" id="spFrom" value="0x2B0" style="width:100px">
+        <span class="k">đến</span><input type="text" id="spTo" value="0x2FF" style="width:100px">
+        <span class="k">Rộng</span><input type="number" id="spW" value="8" style="width:70px">
+        <button class="btn primary" id="spRender">Vẽ</button>
+      </div>
+      <div class="sprites" id="spOut"></div>
+      <div class="note">
+        Màn hình fx-580VN X là <b>192×63, 1 bit</b>. Bit 0 = sáng. Bấm vào ô để phóng to.
+        Nếu thấy hình chim/ống thì đúng vùng — sửa byte ở tab Bộ nhớ là đổi được hình.
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= HELP ================= -->
+  <section id="tab-help">
+    <div class="card">
+      <h2>Đây là cái gì</h2>
+      <p style="margin:0 0 8px">Game Flappy trên fx-580VN X <b>không phải file cài đặt</b>. Nó là
+      <b>mã máy ghi vào RAM</b>:</p>
+      <ul style="margin:0 0 8px;padding-left:20px">
+        <li><b>Payload</b> 768 byte @ <code>0xE9E0</code> — logic game</li>
+        <li><b>Launcher</b> 76 byte @ <code>0xD180</code> — bắc cầu để ROM nhảy vào payload</li>
+        <li>Cả hai nằm trong RAM <code>0xD000–0xEFFF</code> của fx-580VN X</li>
+      </ul>
+      <div class="note">Vì là RAM: <b>không cần dump ROM</b>, không vướng bản quyền firmware,
+      không có nguy cơ brick máy. Tắt máy là sạch, hỏng thì ON lại.</div>
+    </div>
+
+    <div class="card">
+      <h2>Giới hạn thật của bản web này</h2>
+      <p style="margin:0 0 8px">Payload chỉ 768 byte vì nó <b>gọi hàm trong ROM</b> để vẽ màn hình và đọc phím.
+      Vì vậy:</p>
+      <ul style="margin:0 0 8px;padding-left:20px">
+        <li>✅ Sửa dữ liệu, đổi sprite, đổi hằng số → <b>làm được ngay tại đây</b></li>
+        <li>✅ Xuất .hex đã patch → <b>gõ vào máy thật được</b></li>
+        <li>⚠️ Chạy ra màn hình thật → <b>cần ROM</b> (hoặc emulator chính hãng trên PC)</li>
+      </ul>
+      <div class="note">Nếu bạn muốn chơi được <b>trên iPhone mà không cần ROM và không cần máy Casio</b>,
+      cách duy nhất hợp pháp là tôi viết một game Flappy bằng JS thuần mô phỏng trải nghiệm đó —
+      nói tôi biết là tôi làm.</div>
+    </div>
+
+    <div class="card">
+      <h2>Quy trình gõ lên máy thật</h2>
+      <ol style="margin:0;padding-left:20px">
+        <li>Vào <b>PRGM</b>, tạo program mới, gõ hex launcher theo cặp (như PDF gốc)</li>
+        <li>Xoá byte rác: <code>[▶]×5 → [DEL]×2 → [▶]×5</code></li>
+        <li>Đặt biến <code>M=0</code>, <code>C=1</code></li>
+        <li>Chạy program → launcher nạp payload vào <code>0xE9E0</code> rồi nhảy vào</li>
+        <li>Tắt máy là mất, phải nạp lại</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h2>Ghi công</h2>
+      <p style="margin:0;color:var(--dim);font-size:12.5px">
+        Game <b>FLAPPY CHICK BIRD</b> — BimBimBeuBeu / Toán Cá studio.<br>
+        Bảng opcode tham chiếu: CasioEmuX (LBPHacker → user202729 → qiufuyu123 → Xyzstk → fxesdev, GPL-3.0)
+        &amp; disas-cpp (coder114514, GPL-3.0).<br>
+        Không kèm ROM. Không hướng dẫn lấy ROM lậu.
+      </p>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ---------------------------------------------------------------------------
+// Bảng opcode + disassembler + mini CPU (nhung truc tiep, khong can module)
+// ---------------------------------------------------------------------------
+const OPS = [
+  [0xF000,0x0000,"MOV","R{s}, #{d8}",2],[0xF000,0x1000,"ADD","R{s}, #{d8}",2],
+  [0xF000,0x2000,"AND","R{s}, #{d8}",2],[0xF000,0x3000,"OR ","R{s}, #{d8}",2],
+  [0xF000,0x4000,"XOR","R{s}, #{d8}",2],[0xF000,0x5000,"SUBC","R{s}, #{d8}",2],
+  [0xF000,0x6000,"ADDC","R{s}, #{d8}",2],[0xF000,0x7000,"SUB","R{s}, #{d8}",2],
+  [0xFF00,0x0800,"MOV","R{s}, R{d}",1],[0xFF00,0x1800,"ADD","R{s}, R{d}",1],
+  [0xFF00,0x2800,"AND","R{s}, R{d}",1],[0xFF00,0x3800,"OR ","R{s}, R{d}",1],
+  [0xFF00,0x4800,"XOR","R{s}, R{d}",1],[0xFF00,0x5800,"SUBC","R{s}, R{d}",1],
+  [0xFF00,0x6800,"ADDC","R{s}, R{d}",1],[0xFF00,0x7800,"SUB","R{s}, R{d}",1],
+  [0xFF00,0x8800,"CMP","R{d}, R{s}",1],
+  [0xFF00,0x9000,"L","R{d}, [{s}]",1],[0xFF00,0xA000,"ST","R{s}, [{d}]",1],
+  [0xFFE0,0x9020,"L","R{d}, [@{d16}]",2],[0xFFE0,0xA020,"ST","R{s}, [@{d16}]",2],
+  [0xFFE0,0x9040,"L","R{d}, [@{d16}+]",2],[0xFFE0,0xA040,"ST","R{s}, [@{d16}+]",2],
+  [0xFFE0,0x9050,"L","R{d}, [@{d16}~]",2],[0xFFE0,0xA050,"ST","R{s}, [@{d16}~]",2],
+  [0xFFF0,0xC000,"MOV","R{d}, #0x{d16h}",2],[0xFFF0,0xC800,"ADD","R{d}, #0x{d16h}",2],
+  [0xFFF0,0xD000,"L","R{d}, #{d16h}[BP]",2],[0xFFF0,0xD800,"ST","R{s}, #{d16h}[BP]",2],
+  [0xFFF0,0xE000,"MOV","R{d}, #0x{d16h}",2],[0xFFF0,0xE800,"ADD","R{d}, #0x{d16h}",2],
+  [0xFFF0,0xF000,"L","R{d}, #{d16h}[FP]",2],[0xFFF0,0xF800,"ST","R{s}, #{d16h}[FP]",2],
+  [0xFF00,0xFA00,"B","{rel}",2],[0xFF00,0xFB00,"BL","{rel}",2],
+  [0xFF00,0xFC00,"RT","",2],[0xFF00,0xFD00,"B","R{d}",2],
+];
+
+function decodeAt(mem, ip, base){
+  if(ip+1 >= mem.length) return null;
+  const w = mem[ip] | (mem[ip+1]<<8);
+  for(const [mask,val,kind,fmt,size] of OPS){
+    if((w & mask) !== val) continue;
+    const s=(w>>8)&0xF, d=(w>>4)&0xF;
+    const imm8=mem[ip], imm16=imm8|(mem[ip+1]<<8);
+    const rel8 = imm8 & 0x80 ? imm8-0x100 : imm8;
+    const tgt = (base+ip+2+rel8) & 0xFFFF;
+    const text = fmt
+      .replace("{s}",s).replace("{d}",d)
+      .replace("{d8}","0x"+imm8.toString(16).toUpperCase().padStart(2,"0"))
+      .replace("{d16h}",imm16.toString(16).toUpperCase())
+      .replace("{d16}",imm16.toString(16).toUpperCase())
+      .replace("{rel}", (rel8>=0?"+":"")+rel8+" → 0x"+tgt.toString(16).toUpperCase());
+    return {size, kind, text:(kind.trim().padEnd(4)+" "+text).trim(), target:(kind==="B"||kind==="BL")?tgt:null,
+            bytes:Array.from(mem.slice(ip,ip+size))};
+  }
+  return null;
+}
+
+function disassemble(mem, base){
+  const out=[]; let ip=0;
+  while(ip < mem.length){
+    const ins = decodeAt(mem, ip, base);
+    if(!ins){ out.push({addr:base+ip,bytes:[mem[ip]],text:".DB 0x"+mem[ip].toString(16).toUpperCase().padStart(2,"0"),data:true}); ip++; }
+    else { out.push({addr:base+ip,...ins}); ip+=ins.size; }
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Trang thai
+// ---------------------------------------------------------------------------
+const SAMPLES = {
+  "flappy-payload": {base:0xE9E0, bytes:null, label:"Flappy payload (768B)"},
+  "flappy-launcher":{base:0xD180, bytes:null, label:"Flappy launcher (76B)"},
+};
+let state = { orig:new Uint8Array(0), mem:new Uint8Array(0), base:0, mods:new Set(), name:"—" };
+
+const $ = id => document.getElementById(id);
+const toast = (msg, ms=1800) => {
+  const t=$("toast"); t.textContent=msg; t.classList.add("on");
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("on"), ms);
+};
+const hex = (n,w=4)=> n.toString(16).toUpperCase().padStart(w,"0");
+
+function setData(bytes, base, name){
+  state.orig = new Uint8Array(bytes);
+  state.mem  = new Uint8Array(bytes);
+  state.base = base;
+  state.mods.clear();
+  state.name = name;
+  $("base").value = "0x"+hex(base);
+  $("disBase").value = "0x"+hex(base);
+  $("entry").value = "0x"+hex(base);
+  $("filetag").textContent = name;
+  refresh();
+  toast("Đã nạp "+bytes.length+" byte @ 0x"+hex(base));
+}
+
+function refresh(){
+  const m = state.mem, b = state.base;
+  $("s-size").textContent = m.length+" B";
+  $("s-words").textContent = (m.length/2)+" word"+(m.length%2?" (lẻ!)":"");
+  $("s-end").textContent = m.length ? "0x"+hex(b+m.length-1) : "—";
+  $("s-mod").textContent = state.mods.size;
+  const [rs,re] = [0xD000, 0xEFFF];
+  const inRam = m.length && b>=rs && b+m.length-1<=re;
+  $("s-ram").innerHTML = m.length ? (inRam?'<span class="ok">có</span>':'<span class="warn">không</span>') : "—";
+  renderDump();
+}
+
+function renderDump(){
+  const m=state.mem, b=state.base;
+  if(!m.length){ $("dump").textContent="Chưa nạp dữ liệu."; return; }
+  const lines=[];
+  for(let off=0; off<m.length; off+=16){
+    let cells="";
+    for(let i=0;i<16;i++){
+      if(off+i>=m.length) break;
+      const idx=off+i;
+      const cls = state.mods.has(idx) ? "mod" : (m[idx]?"":"z");
+      cells += `<span class="${cls}" data-i="${idx}">${hex(m[idx],2)}</span> `;
+      if(i===7) cells+=" ";
+    }
+    const asc = Array.from(m.slice(off,off+16)).map(x=> x>=32&&x<127?String.fromCharCode(x):".").join("");
+    lines.push(`<span class="a">${hex(b+off)}</span>  ${cells} <span class="z">${asc}</span>`);
+  }
+  const d=$("dump"); d.innerHTML=lines.join("\n");
+  d.querySelectorAll("span[data-i]").forEach(el=>{
+    el.onclick = ()=>{
+      const i=+el.dataset.i;
+      const cur = hex(state.mem[i],2);
+      const v = prompt(`Byte tại 0x${hex(state.base+i)} (hiện ${cur})\nNhập hex (vd 3F):`, cur);
+      if(v===null) return;
+      const n = parseInt(v.replace(/0x/i,""),16);
+      if(isNaN(n)||n<0||n>255){ toast("Giá trị không hợp lệ"); return; }
+      state.mem[i]=n;
+      if(n===state.orig[i]) state.mods.delete(i); else state.mods.add(i);
+      refresh();
+    };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Nạp dữ liệu
+// ---------------------------------------------------------------------------
+$("loadSample").onclick = ()=>{
+  const key=$("sample").value;
+  const s=SAMPLES[key];
+  if(key==="flappy-payload") setData(window.__FLAPPY_PAYLOAD, s.base, s.label);
+  else setData(window.__FLAPPY_LAUNCHER, s.base, s.label);
+};
+
+$("file").onchange = async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const ab = await f.arrayBuffer();
+  let bytes;
+  const txt = new TextDecoder("latin-1").decode(ab);
+  if(/[0-9A-Fa-f]{2}[\s,]+[0-9A-Fa-f]{2}/.test(txt)){
+    const clean = txt.replace(/[^0-9A-Fa-f]/g,"");
+    if(clean.length%2){ toast("Số ký tự hex lẻ — file bị cắt?"); return; }
+    bytes = Array.from({length:clean.length/2},(_,i)=>parseInt(clean.substr(i*2,2),16));
+  } else bytes = Array.from(new Uint8Array(ab));
+  const base = parseInt($("base").value) || 0xE9E0;
+  setData(bytes, base, f.name);
+};
+
+$("export").onclick = ()=>{
+  const m=state.mem; let out=[];
+  for(let i=0;i<m.length;i+=16)
+    out.push(Array.from(m.slice(i,i+16)).map(x=>hex(x,2)).join(" "));
+  download(out.join("\n")+"\n", (state.name||"payload").replace(/\.[^.]+$/,"")+"-patched.hex", "text/plain");
+};
+$("exportBin").onclick = ()=> download(new Uint8Array(state.mem), (state.name||"payload").replace(/\.[^.]+$/,"")+"-patched.bin");
+$("reset").onclick = ()=>{ if(!state.orig.length) return; state.mem=new Uint8Array(state.orig); state.mods.clear(); refresh(); toast("Đã khôi phục bản gốc"); };
+
+function download(data, name, type="application/octet-stream"){
+  const blob = data instanceof Uint8Array ? new Blob([data],{type}) : new Blob([data],{type});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name;
+  a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  toast("Đã tải "+name);
+}
+
+// ---------------------------------------------------------------------------
+// Disassemble
+// ---------------------------------------------------------------------------
+$("doDis").onclick = ()=>{
+  if(!state.mem.length){ toast("Chưa nạp dữ liệu"); return; }
+  let mem = state.mem;
+  if($("disOrder").value==="swap"){
+    mem = new Uint8Array(state.mem);
+    for(let i=0;i+1<mem.length;i+=2){ const t=mem[i]; mem[i]=mem[i+1]; mem[i+1]=t; }
+  }
+  const base = parseInt($("disBase").value) || state.base;
+  const rows = disassemble(mem, base);
+  const bad = rows.filter(r=>r.data).length;
+  $("d-ok").textContent = rows.length - bad;
+  $("d-bad").textContent = bad;
+  $("d-pct").innerHTML = `<span class="${bad/mem.length>0.15?'warn':'ok'}">${(100-100*bad/mem.length).toFixed(0)}%</span>`;
+  const html = rows.map(r=>`<tr class="${r.data?'data':''}">
+      <td class="ad">${hex(r.addr,4)}</td>
+      <td class="by">${r.bytes.map(x=>hex(x,2)).join(" ")}</td>
+      <td class="tx">${r.text.replace(/</g,"&lt;")}</td></tr>`).join("");
+  $("disOut").innerHTML = `<table>${html}</table>`;
+  toast(`Dịch ${rows.length} dòng, ${bad} byte lạ`);
+};
+
+// ---------------------------------------------------------------------------
+// Chạy thử (mini CPU)
+// ---------------------------------------------------------------------------
+$("runBtn").onclick = ()=>{
+  if(!state.mem.length){ toast("Chưa nạp dữ liệu"); return; }
+  const base = state.base;
+  const entry = (parseInt($("entry").value) || base) - base;
+  const budget = parseInt($("budget").value) || 5000;
+  const mem = new Uint8Array(state.mem);
+  const r = new Uint8Array(12);
+  let pc = entry, steps=0, trace=[], halt=null, psw=0;
+  const read8 = a => { const o=(a-base)&0xFFFF; return o<mem.length?mem[o]:0; };
+  const write8 = (a,v)=>{ const o=(a-base)&0xFFFF; if(o<mem.length) mem[o]=v&0xFF; };
+  const add8 = (a,b)=>{ const x=a+b; psw = (psw&~1)|(x>0xFF?1:0); return x&0xFF; };
+
+  while(steps<budget){
+    if(pc<0 || pc>=mem.length){ halt=`PC ra ngoài payload (0x${hex(base+pc)}) — thường là lời gọi ROM`; break; }
+    const ins = decodeAt(mem, pc, base);
+    steps++;
+    if(!ins){ halt=`lệnh lạ 0x${hex(mem[pc],2)} tại 0x${hex(base+pc)} (dữ liệu / đoạn gọi ROM)`; break; }
+    if(trace.length<12) trace.push(`${hex(base+pc)}: ${ins.text}`);
+    const w = mem[pc]|(mem[pc+1]<<8), s=(w>>8)&0xF, d=(w>>4)&0xF, imm8=mem[pc], imm16=imm8|(mem[pc+1]<<8);
+    const k = ins.kind.trim();
+    try{
+      if(k==="MOV"){ if(ins.text.includes("#")) r[d]=imm8; else r[d]=r[s]; }
+      else if(k==="ADD"){ if(ins.text.includes("#")) r[s]=add8(r[s],imm8); else r[s]=add8(r[s],r[d]); }
+      else if(k==="SUB"||k==="SUBC"){ const b=ins.text.includes("#")?imm8:r[d]; r[s]=(r[s]-b)&0xFF; }
+      else if(k==="AND"){ r[s]&=imm8; } else if(k==="OR"){ r[s]|=imm8; }
+      else if(k==="XOR"){ r[s]^=imm8; } else if(k==="CMP"){ psw=(psw&~1)|((r[d]<r[s])?1:0); }
+      else if(k==="L"){ r[d]=read8(imm16); } else if(k==="ST"){ write8(imm16,r[s]); }
+      else if(k==="B"){
+        if(ins.target!==null){
+          const off=(ins.target-base)&0xFFFF;
+          if(off>=mem.length){ halt=`nhảy ra ngoài payload → 0x${hex(ins.target)} (gọi vào ROM)`; break; }
+          pc=off; continue;
+        }
+        halt="B thanh ghi (nhảy gián tiếp) — không mô phỏng được"; break;
+      }
+      else if(k==="RT"){ halt="RT — trả về ROM (hết phần chạy được khi không có ROM)"; break; }
+      else { halt=`chưa hỗ trợ lệnh ${k}`; break; }
+    }catch(err){ halt="lỗi: "+err.message; break; }
+    pc += ins.size;
+  }
+  if(!halt && steps>=budget) halt=`hết ${budget} bước (có thể đang chờ phím / vòng lặp)`;
+
+  $("runState").innerHTML = `<span class="${halt?'warn':'ok'}">${halt||"chạy xong"}</span>`;
+  $("runSteps").textContent = steps;
+  $("runPc").textContent = "0x"+hex(base+pc);
+  $("runRegs").textContent = Array.from(r).map((v,i)=>`R${i}=${hex(v,2)}`).join(" ");
+  $("runTrace").textContent = trace.length?trace.join("\n"):"—";
+  toast(halt?"Dừng: "+halt.slice(0,50):"Chạy xong");
+};
+
+// ---------------------------------------------------------------------------
+// Sprite
+// ---------------------------------------------------------------------------
+function drawSprite(canvas, chunk, scale=1){
+  canvas.width = chunk.length; canvas.height = 8;
+  const ctx = canvas.getContext("2d");
+  const img = ctx.createImageData(chunk.length, 8);
+  for(let x=0;x<chunk.length;x++) for(let y=0;y<8;y++){
+    const on = (chunk[x] >> y) & 1;
+    const p = (y*chunk.length + x) * 4;
+    img.data[p] = img.data[p+1] = img.data[p+2] = on ? 255 : 0;
+    img.data[p+3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  canvas.style.width = (chunk.length * 6 * scale) + "px";
+  canvas.style.height = (8 * 6 * scale) + "px";
+}
+
+function zoomSprite(chunk){
+  const wrap = document.createElement("div");
+  wrap.style.cssText = "position:fixed;inset:0;background:#000d;z-index:99;display:grid;place-items:center;padding:20px";
+  const box = document.createElement("div");
+  box.style.cssText = "background:#0b1220;border:1px solid #38bdf8;border-radius:12px;padding:16px;max-width:95vw;max-height:90vh;overflow:auto";
+  const cv = document.createElement("canvas");
+  drawSprite(cv, chunk, 10);
+  const info = document.createElement("div");
+  info.style.cssText = "color:#94a3b8;font-size:12px;margin-top:10px;text-align:center";
+  info.textContent = `${chunk.length}×8 px · bấm ra ngoài để đóng`;
+  box.appendChild(cv); box.appendChild(info);
+  wrap.appendChild(box);
+  wrap.onclick = () => wrap.remove();
+  document.body.appendChild(wrap);
+}
+
+$("spRender").onclick = ()=>{
+  if(!state.mem.length){ toast("Chưa nạp dữ liệu"); return; }
+  const from = parseInt($("spFrom").value)||0, to = Math.min(parseInt($("spTo").value)||0xFF, state.mem.length-1);
+  const w = Math.max(1, parseInt($("spW").value)||8);
+  const out = $("spOut"); out.innerHTML="";
+  let i=from;
+  while(i<=to){
+    const chunk = Array.from(state.mem.slice(i, Math.min(i+w, to+1)));
+    if(!chunk.length) break;
+    const cv=document.createElement("canvas");
+    drawSprite(cv, chunk, 1);
+    cv.title = "0x" + hex(state.base+i);
+    cv.onclick = () => zoomSprite(chunk);
+    out.appendChild(cv);
+    i += w;
+  }
+  toast(`Vẽ ${out.children.length} ô sprite từ 0x${hex(state.base+from)}`);
+};
+
+// ---------------------------------------------------------------------------
+// Tabs
+// ---------------------------------------------------------------------------
+$("tabs").addEventListener("click", e=>{
+  const b=e.target.closest("button[role=tab]"); if(!b) return;
+  document.querySelectorAll("#tabs button").forEach(x=>x.setAttribute("aria-selected", String(x===b)));
+  document.querySelectorAll("main section").forEach(s=>s.classList.toggle("on", s.id==="tab-"+b.dataset.tab));
+});
+
+// ---------------------------------------------------------------------------
+// Du lieu mau (nhung san)
+// ---------------------------------------------------------------------------
+window.__FLAPPY_PAYLOAD = new Uint8Array([
+  0xD0,0x08,0x33,0x30,0x60,0x8C,0x30,0x30,0x21,0xA1,0x30,0x30,0x19,0x20,0x0A,0x0A,
+  0x46,0x98,0x30,0x30,0xF2,0xD9,0x00,0xD8,0x34,0x7B,0x31,0x30,0x08,0x01,0xD8,0xEC,
+  0xCC,0x3D,0x32,0x30,0x34,0x7B,0x31,0x30,0x03,0x00,0x1E,0xDA,0xD0,0x08,0x33,0x30,
+  0x5C,0xA0,0x30,0x30,0x9A,0x3B,0x31,0x30,0x70,0x61,0x31,0x30,0x30,0xAC,0x32,0x30,
+  0x0C,0xEC,0x31,0x30,0xBE,0xD7,0x96,0xC6,0x31,0x30,0x4C,0x09,0x31,0x30,0x21,0x11,
+  0x32,0x30,0x21,0x11,0x32,0x30,0x02,0xF2,0x32,0x30,0x64,0x60,0x31,0x30,0x96,0xC6,
+  0x31,0x30,0x46,0xA2,0x30,0x30,0xC6,0xD7,0xD4,0xF0,0x32,0x30,0xC8,0xD7,0x92,0x7E,
+  0x32,0x30,0xDE,0x5F,0x31,0x30,0x40,0x00,0x8A,0x9E,0x30,0x30,0x02,0xF2,0x32,0x30,
+  0x64,0x60,0x31,0x30,0xD4,0xF0,0x32,0x30,0x03,0xEA,0x21,0xA1,0x30,0x30,0x00,0x00,
+  0x00,0x00,0x46,0x98,0x30,0x30,0xD4,0xE3,0x00,0x00,0x21,0xA1,0x30,0x30,0x00,0x00,
+  0x00,0x00,0x46,0x98,0x30,0x30,0xD4,0xE3,0x00,0x00,0x7D,0xEB,0x32,0x30,0x98,0xD9,
+  0x21,0xC1,0x31,0x30,0x30,0x07,0x32,0x30,0x08,0xDA,0xFC,0xD7,0x74,0x19,0x31,0x30,
+  0x5C,0x04,0x32,0x30,0x54,0xD7,0xFE,0x01,0x04,0xEA,0x48,0xD7,0xBA,0xB2,0xD2,0x9A,
+  0x30,0x30,0xD0,0x08,0x33,0x30,0xDA,0x7B,0x31,0x30,0x03,0x00,0xC9,0xEC,0x05,0x00,
+  0x00,0x00,0x66,0x3B,0x31,0x30,0x70,0x61,0x31,0x30,0xD8,0x4B,0x31,0x30,0x5A,0xA7,
+  0x31,0x30,0x7D,0xEB,0x32,0x30,0xC6,0xD1,0x21,0xC1,0x31,0x30,0x30,0x07,0x32,0x30,
+  0x06,0xDA,0x70,0xD8,0x74,0x19,0x31,0x30,0x4A,0xB3,0x31,0x30,0x70,0x61,0x31,0x30,
+  0x21,0xA1,0x30,0x30,0x26,0xD8,0x38,0xD3,0x21,0x79,0x31,0x30,0x38,0xD3,0x00,0x00,
+  0x8C,0xDC,0x31,0x30,0xD0,0x08,0x33,0x30,0x02,0xF2,0x32,0x30,0xDA,0x77,0x31,0x30,
+  0xB8,0x00,0xD6,0x4B,0x31,0x30,0xA5,0x9C,0x30,0x30,0x6C,0xD8,0x5A,0xD9,0x72,0x1F,
+  0x32,0x30,0x4A,0xB3,0x31,0x30,0x70,0x61,0x31,0x30,0x74,0x82,0x31,0x30,0x30,0xAC,
+  0x32,0x30,0x21,0x11,0x32,0x30,0xCA,0xA6,0x31,0x30,0x21,0xC1,0x31,0x30,0x30,0x07,
+  0x32,0x30,0x06,0xDA,0xB0,0xD8,0x74,0x19,0x31,0x30,0x21,0xA1,0x30,0x30,0x1A,0xD3,
+  0x42,0xD3,0x2D,0x65,0x31,0x30,0x1A,0xD3,0xDE,0xEC,0x7E,0x78,0x32,0x30,0xD0,0x08,
+  0x33,0x30,0x24,0xB3,0x31,0x30,0x77,0xA8,0x31,0x30,0xDE,0x5F,0x31,0x30,0x12,0x00,
+  0xC2,0x92,0x31,0x30,0x00,0x00,0x30,0x07,0x32,0x30,0x06,0xDA,0x30,0xD9,0x74,0x19,
+  0x31,0x30,0xA2,0x94,0x32,0x30,0xEC,0xE9,0xD6,0x4B,0x31,0x30,0xA2,0x94,0x32,0x30,
+  0x20,0x00,0x8A,0x9E,0x30,0x30,0xA8,0x1B,0x32,0x30,0xDE,0x5F,0x31,0x30,0x16,0x00,
+  0xC2,0x92,0x31,0x30,0x00,0x00,0x30,0x07,0x32,0x30,0x08,0xDA,0x30,0xD9,0x74,0x19,
+  0x31,0x30,0x34,0x7B,0x31,0x30,0xEC,0xE9,0x19,0x20,0xD8,0x39,0x31,0x30,0x78,0x89,
+  0x31,0x30,0x00,0xD2,0xE8,0x9D,0x30,0x30,0xDE,0x3D,0x32,0x30,0x0A,0xEC,0x31,0x30,
+  0x38,0x36,0x78,0x30,0xB8,0x3A,0xE6,0xD9,0xD0,0xEC,0x88,0xA5,0x31,0x30,0x74,0x1F,
+  0x32,0x30,0xA6,0xA8,0x30,0x30,0xB5,0xEA,0x7D,0xEB,0x32,0x30,0x00,0x00,0x21,0xC1,
+  0x31,0x30,0x30,0x07,0x32,0x30,0x08,0xDA,0x5A,0xD9,0x74,0x19,0x31,0x30,0x5C,0x04,
+  0x32,0x30,0x02,0xD8,0x40,0x02,0xB2,0xEA,0xF6,0xD7,0xBA,0xB2,0x12,0x9D,0x30,0x30,
+  0x6A,0xD9,0xEA,0xF5,0x32,0x30,0x7A,0x6E,0x31,0x30,0x30,0x30,0xB4,0xEC,0x0C,0xEC,
+  0x31,0x30,0x0C,0xDA,0x21,0x9C,0x30,0x30,0xD0,0x08,0x33,0x30,0x0C,0xFA,0x32,0x30,
+  0xD4,0xF0,0x32,0x30,0x00,0x00,0x4A,0xC6,0x31,0x30,0x87,0x53,0x31,0x30,0x74,0x1F,
+  0x32,0x30,0x46,0xEC,0xD4,0xF0,0x32,0x30,0xEC,0xE9,0x74,0x89,0x31,0x30,0x00,0x00,
+  0xA0,0x9C,0x30,0x30,0xE8,0xE9,0xBA,0xEA,0x54,0xE2,0x30,0x30,0x4A,0xEC,0x30,0xAC,
+  0x32,0x30,0x0C,0xEC,0x31,0x30,0x1A,0xDA,0x21,0x9C,0x30,0x30,0x8C,0x84,0x32,0x30,
+  0x30,0x07,0x32,0x30,0x06,0xDA,0x00,0xD9,0x74,0x19,0x31,0x30,0x54,0xE2,0x30,0x30,
+  0x4E,0xEC,0x68,0x9B,0x30,0x30,0x30,0x07,0x32,0x30,0x06,0xDA,0xE6,0xD9,0x74,0x19,
+  0x31,0x30,0x80,0xF7,0x32,0x30,0x00,0x00,0x78,0x5C,0x31,0x30,0x82,0xD1,0x38,0x77,
+  0x32,0x30,0x3F,0x00,0x40,0x80,0x44,0x80,0x46,0xC0,0xC0,0x80,0x80,0x80,0x80,0x80,
+  0x80,0x80,0x7F,0x00,0x12,0x00,0x44,0x07,0x40,0x07,0x44,0x07,0x30,0x30,0x98,0xD9,
+  0x80,0x04,0x92,0xD9,0x00,0xF9,0x00,0x00,0x98,0xD9,0xFD,0x00,0x36,0x00,0x00,0x00,
+  0x38,0x36,0x78,0x30,0xB8,0x3A,0x00,0x00,0x53,0x63,0x6F,0x72,0x65,0x3A,0x30,0x00,
+]);
+window.__FLAPPY_LAUNCHER = new Uint8Array([
+  0xFD,0x20,0x30,0x30,0x30,0x30,0x30,0x30,0xE0,0xE9,0x30,0xD7,0x24,0xD7,0x34,0x7B,
+  0x31,0x30,0xD4,0xE3,0x30,0xFE,0x16,0x74,0x31,0xFD,0x3A,0x9D,0x30,0xFE,0x01,0x01,
+  0x74,0x89,0x31,0xFE,0x08,0xEA,0x32,0xD7,0x30,0x30,0xD4,0x76,0x31,0x30,0x74,0x89,
+  0x31,0x30,0xBA,0xEA,0xD4,0x76,0x31,0x30,0xE0,0xA0,0x30,0x30,0xFE,0x03,0xA8,0xA8,
+  0x30,0xFE,0x02,0xE2,0x30,0x30,0x87,0x34,0x30,0x2C,0x35,0x36,
+]);
+
+// khoi tao
+setData(window.__FLAPPY_PAYLOAD, 0xE9E0, "flappy payload");
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>

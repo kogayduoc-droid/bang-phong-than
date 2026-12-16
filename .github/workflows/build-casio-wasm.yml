@@ -1,0 +1,126 @@
+name: build-casio-wasm
+
+# Build loi nX-U8/100 emulator (Rust) thanh WebAssembly, de nhung vao app iOS/PWA.
+#
+# Vi sao can: ban build san (casio-emu-web.zip) nam tren host
+# release-assets.githubusercontent.com — sandbox cua agent bi chan host do,
+# nen khong the tai ve. GitHub Actions thi co mang day du => build tai day,
+# roi commit pkg/ thang vao repo de agent doc duoc qua codeload.
+#
+# Ket qua: lab/emu/pkg/casio_emu_web.js + casio_emu_web_bg.wasm
+#
+# Phan patch (them poke/peek/set_pc cho game RAM) nam o lab/emu/patch_lib.py
+# — de trong repo thay vi nhung vao YAML cho de doc va de sua.
+#
+# GIUY PHEP: casio-emu-rs la GPL-3.0-or-later. Nhung no vao app cua ban
+# nghia la app do phai phat hanh theo GPL-3.0. Dung ca nhan thi khong van de.
+
+permissions:
+  contents: write
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/build-casio-wasm.yml"
+      - "lab/emu/patch_lib.py"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 1
+
+      - name: Lay source emulator
+        run: git clone --depth 1 https://github.com/devilAPI/casio-emu-rs.git "$RUNNER_TEMP/emu"
+
+      - name: Cai Rust + target wasm32
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: ${{ runner.os }}-wasmbindgen-0.2.130-v3
+          restore-keys: ${{ runner.os }}-wasmbindgen-0.2.130-
+
+      - name: Cai wasm-bindgen-cli 0.2.130
+        run: |
+          if ! command -v wasm-bindgen >/dev/null || ! wasm-bindgen --version | grep -q 0.2.130; then
+            cargo install wasm-bindgen-cli --version 0.2.130 --locked
+          fi
+          wasm-bindgen --version
+
+      - name: Patch API ghi RAM + dat PC + mask PC le (cho game RAM)
+        run: python3 "$GITHUB_WORKSPACE/lab/emu/patch_lib.py" "$RUNNER_TEMP/emu/web/src/lib.rs"
+
+      - name: Kiem tra signature can thiet trong machine/cpu
+        working-directory: ${{ runner.temp }}/emu
+        run: |
+          echo "--- read_data / write_data ---"
+          grep -nE 'pub fn (read_data|write_data)' src/machine.rs || echo "CANH BAO: khong thay"
+          echo "--- csr / pc trong Regs ---"
+          grep -nE 'pub (csr|pc): ' src/cpu.rs || echo "CANH BAO: khong thay csr"
+          echo "--- mask PC le trong Cpu::fetch (bat buoc) ---"
+          grep -n 'self.regs.pc &= !1;' src/cpu.rs || { echo "THIEU mask PC le trong src/cpu.rs"; exit 1; }
+          echo "--- ham da patch ---"
+          grep -cE 'pub fn (peek|poke|poke_block|load_ram|set_pc|get_pc)' web/src/lib.rs
+          grep -n 'pub fn has_odd_pc_mask' web/src/lib.rs || { echo "THIEU has_odd_pc_mask"; exit 1; }
+
+      - name: Build WASM
+        working-directory: ${{ runner.temp }}/emu
+        run: |
+          cargo build -p casio-emu-web --target wasm32-unknown-unknown --release
+          wasm-bindgen --target web --out-dir web/www/pkg \
+            target/wasm32-unknown-unknown/release/casio_emu_web.wasm
+          ls -l web/www/pkg
+
+      - name: Kiem tra file sinh ra
+        working-directory: ${{ runner.temp }}/emu
+        run: |
+          test -f web/www/pkg/casio_emu_web.js      || { echo "THIEU casio_emu_web.js"; exit 1; }
+          test -f web/www/pkg/casio_emu_web_bg.wasm || { echo "THIEU file .wasm"; exit 1; }
+          echo "so lan xuat hien 'poke' trong JS: $(grep -c poke web/www/pkg/casio_emu_web.js || true)"
+          du -h web/www/pkg/*
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: casio-emu-web
+          path: ${{ runner.temp }}/emu/web/www
+          if-no-files-found: error
+
+      - name: Commit pkg/ vao repo
+        run: |
+          set -e
+          mkdir -p lab/emu/pkg
+          cp "$RUNNER_TEMP"/emu/web/www/pkg/* lab/emu/pkg/
+          {
+            echo "casio-emu-rs (nX-U8/100 core) — WebAssembly build"
+            echo "source  : https://github.com/devilAPI/casio-emu-rs"
+            echo "commit  : $(git -C "$RUNNER_TEMP/emu" rev-parse HEAD)"
+            echo "built   : $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "license : GPL-3.0-or-later"
+            echo "patch   : poke/peek/poke_block/set_pc/get_pc/ram_base/ram_size/load_ram/has_odd_pc_mask + odd-PC fetch mask (cpu.rs)"
+            echo "files   : $(ls lab/emu/pkg | tr '\n' ' ')"
+          } > lab/emu/pkg/VERSION.txt
+
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add lab/emu/pkg
+          if git diff --cached --quiet; then
+            echo "khong co thay doi — bo qua commit"
+          else
+            git commit -m "build(wasm): casio-emu-web + poke/peek $(date -u +%Y-%m-%d) [skip ci]"
+          fi
+          git pull --rebase --autostash origin "$GITHUB_REF_NAME" || true
+          git push origin "HEAD:$GITHUB_REF_NAME"

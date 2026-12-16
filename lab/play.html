@@ -1,0 +1,1595 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#eef1f5">
+<meta name="color-scheme" content="light">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-512.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="fx-580VN X">
+<meta name="description" content="Giả lập CASIO fx-580VN X CLASSWIZ: giao diện giống máy thật, nạp ROM của bạn rồi bấm phím, chạy game RAM.">
+<title>CASIO fx-580VN X — CLASSWIZ</title>
+<style>
+  /* ============================================================
+     GIAO DIỆN = ĐÚNG ẢNH CHỤP MÀN HÌNH (lab/face.png), không dựng lại.
+     - Ảnh được căn giữa, giữ đúng tỉ lệ 828:1396 (không kéo méo).
+     - Trên/dưới là hai thanh dành cho tính năng.
+     - Trên ảnh chỉ có 2 lớp vô hình: canvas LCD sống và 50 vùng bấm
+       (toạ độ đo trực tiếp trên ảnh, mỗi phím một hình chữ nhật riêng).
+     ============================================================ */
+  :root{
+    --dw:100vw;
+    --bg:#4d4d4d;
+    --bar:#3a3b3e;
+    --barh-top:44px;
+    --barh-bot:52px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:#3a3b3e;color-scheme:dark}
+  body{
+    color:#fff;overflow:hidden;touch-action:manipulation;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  }
+
+  .stage{
+    position:fixed;left:0;top:0;
+    width:var(--vw,100vw);height:var(--vh,100%);
+    display:flex;flex-direction:column;
+    background:#3a3b3e;
+  }
+
+  /* ---------- hai thanh tính năng ---------- */
+  .bar{
+    flex:0 0 auto;display:flex;align-items:center;gap:8px;
+    background:var(--bar);
+    position:relative;z-index:30;
+  }
+  .bar.top{
+    height:calc(var(--barh-top) + env(safe-area-inset-top));
+    padding:env(safe-area-inset-top) 12px 0;
+    border-bottom:1px solid rgba(255,255,255,.05);
+  }
+  .bar.bottom{
+    height:calc(var(--barh-bot) + env(safe-area-inset-bottom));
+    padding:0 8px env(safe-area-inset-bottom);
+    justify-content:space-between;
+    border-top:1px solid rgba(255,255,255,.05);
+  }
+  .bar-title{
+    font-size:14px;font-weight:700;letter-spacing:.02em;color:#f2f3f5;
+    flex:1 1 auto;text-align:center;
+  }
+  .bar .btn{
+    flex:1 1 0;min-width:0;
+    height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.12);
+    background:rgba(255,255,255,.06);color:#e9ebee;
+    font-size:13px;font-weight:600;letter-spacing:.01em;
+    display:flex;align-items:center;justify-content:center;gap:5px;
+    -webkit-appearance:none;appearance:none;cursor:pointer;
+  }
+  .bar .btn:active{background:rgba(255,255,255,.16)}
+  .bar.bottom .btn{height:36px;flex:1 1 0}
+  .bar.bottom .btn + .btn{margin-left:8px}
+  .bar .spacer{width:34px;flex:0 0 auto}
+
+  /* ---------- vùng đặt máy ---------- */
+  .screenarea{
+    flex:1 1 auto;min-height:0;
+    display:grid;place-items:center;
+    background:#3a3b3e;
+    overflow:hidden;
+  }
+
+  /* ---------- tấm ảnh = toàn bộ giao diện ---------- */
+  .device{
+    position:relative;
+    width:min(
+      var(--vw,100vw),
+      calc((var(--vh,100dvh) - var(--barh-top) - var(--barh-bot)
+                - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * var(--aspn,0.59312))
+    );
+    aspect-ratio:var(--asp,828 / 1396);
+    background:#4d4d4d url("./face.png") no-repeat center top;
+    background-size:100% 100%;
+    -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+    touch-action:none;
+  }
+
+  /* LCD sống: đúng ô xanh trong ảnh */
+  .lcdbox{
+    position:absolute;
+    left:10.8696%; top:5.0859%;
+    width:78.0193%; height:18.5530%;
+  }
+  .lcdbox canvas{
+    display:block;width:100%;height:100%;
+    image-rendering:pixelated;image-rendering:crisp-edges;
+    background:#d6e3d6;
+  }
+
+  /* ---------- 50 vùng bấm: mỗi phím một hình chữ nhật đo trên ảnh ---------- */
+  .keys{
+    position:absolute;inset:0;
+    display:block;
+    touch-action:none;user-select:none;-webkit-user-select:none;
+  }
+  .key{
+    position:absolute;
+    padding:0;margin:0;border:0;background:none;
+    display:flex;align-items:stretch;justify-content:stretch;
+    font:inherit;color:inherit;cursor:pointer;touch-action:none;
+    -webkit-appearance:none;appearance:none;
+  }
+  .key:focus{outline:none}
+  .key .lg{display:none}
+
+  /* nắp phím vô hình: chỉ loé sáng khi đang bấm */
+  .cap{
+    flex:1 1 auto;width:100%;height:100%;
+    border-radius:10px;
+    background:none;opacity:0;
+    transition:opacity .05s linear;
+  }
+  .key.down .cap{opacity:1;background:rgba(255,255,255,.24)}
+  .key .cap .face{display:none}          /* bấm chỉ loé sáng, KHÔNG hiện chữ */
+  .key.round .cap,.key.arrow .cap{border-radius:50%}
+  .key.num .cap,.key.del .cap,.key.ac .cap{border-radius:9px}
+
+  .hint{display:none}
+
+  /* ô nhập hex trong drawer */
+  .dr-inp{
+    flex:0 0 84px;height:34px;border-radius:9px;
+    border:1px solid rgba(255,255,255,.16);background:#0d1117;color:#e6edf3;
+    font:13px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    text-align:center;padding:0 6px;
+  }
+  .dr-lbl{display:block;margin:10px 0 5px;font-size:12.5px;font-weight:600;color:#aab3bf}
+  .dr-hex{
+    width:100%;margin-top:8px;border-radius:9px;resize:vertical;
+    border:1px solid rgba(255,255,255,.16);background:#0d1117;color:#e6edf3;
+    font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    padding:8px;letter-spacing:.02em;
+  }
+
+  /* nút ☰ trên thanh trên */
+  .hamburger{
+    width:34px;height:34px;flex:0 0 auto;border-radius:10px;
+    border:1px solid rgba(255,255,255,.14);
+    background:rgba(255,255,255,.07);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3.5px;
+    cursor:pointer;opacity:.95;
+  }
+  .hamburger:active{background:rgba(255,255,255,.2)}
+  .hamburger span{display:block;width:15px;height:2px;border-radius:2px;background:#fff}
+  .hamburger span:nth-child(2){width:12px}
+  .hamburger.pulse{animation:hpulse 2.2s ease-in-out infinite}
+  @keyframes hpulse{0%,100%{opacity:.55}50%{opacity:1}}
+  @media (prefers-reduced-motion: reduce){ .hamburger.pulse{animation:none} }
+  body.drawer-open .hamburger{opacity:0;pointer-events:none}
+
+  /* ---------------- drawer tính năng ---------------- */
+  .scrim{
+    position:fixed;inset:0;background:rgba(8,11,15,.42);backdrop-filter:blur(2px);
+    opacity:0;pointer-events:none;transition:opacity .22s ease;z-index:50;
+  }
+  body.drawer-open .scrim{opacity:1;pointer-events:auto}
+
+  .drawer{
+    position:fixed;top:0;left:0;bottom:0;width:min(88vw, 380px);z-index:60;
+    transform:translateX(-102%);transition:transform .26s cubic-bezier(.32,.72,.24,1);
+    display:flex;flex-direction:column;
+    background:linear-gradient(180deg, #14171c 0%, #0e1014 100%);
+    color:#e7eaee;
+    border-right:1px solid rgba(255,255,255,.09);
+    box-shadow:14px 0 40px rgba(4,7,12,.45);
+    padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);
+  }
+  body.drawer-open .drawer{transform:translateX(0)}
+
+  .dr-head{
+    display:flex;align-items:center;gap:10px;
+    padding:14px 16px 12px;border-bottom:1px solid rgba(255,255,255,.08);
+  }
+  .dr-head h2{margin:0;font-size:15px;letter-spacing:.02em}
+  .dr-head .tag{
+    font-size:10.5px;color:#9aa4b2;border:1px solid rgba(255,255,255,.14);
+    border-radius:99px;padding:2px 8px;letter-spacing:.04em;
+  }
+  .dr-x{
+    margin-left:auto;width:32px;height:32px;border-radius:10px;border:1px solid rgba(255,255,255,.12);
+    background:rgba(255,255,255,.06);color:#dfe4ea;font-size:14px;cursor:pointer;line-height:1;
+  }
+  .dr-body{flex:1;overflow:auto;padding:12px 14px 22px;display:flex;flex-direction:column;gap:14px}
+
+  .dr-sec{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:12px}
+  .dr-sec h3{margin:0 0 9px;font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:#8fb7d8;font-weight:700}
+  .dr-row{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{
+    flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.13);
+    background:rgba(255,255,255,.07);color:#e9edf2;font:inherit;font-size:13px;line-height:1.2;
+    cursor:pointer;text-decoration:none;
+  }
+  .btn:active{transform:scale(.975)}
+  .btn.primary{background:linear-gradient(180deg,#48a8f0,#2b7ec9);border-color:#5fb2f2;color:#062033;font-weight:700}
+  .btn:disabled{opacity:.42;pointer-events:none}
+  .btn.wide{flex:1 1 100%}
+  .dr-note{margin:8px 0 0;font-size:11.5px;line-height:1.45;color:#9aa4b2}
+  .dr-note b{color:#dfe5ec}
+  .ok{color:#6ee7a8}
+  .warn{color:#f5c26b}
+  .bad{color:#f79b9b}
+
+  .dr-check{display:flex;align-items:center;gap:9px;font-size:13px;color:#d6dce4;margin:8px 0 0}
+  .dr-check input{width:16px;height:16px;accent-color:#48a8f0}
+  .dr-range{display:flex;align-items:center;gap:10px;font-size:12.5px;color:#c9d2dc;margin-bottom:4px}
+  .dr-range input{flex:1;accent-color:#48a8f0}
+
+  .dr-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;font-size:11.5px;color:#9aa4b2}
+  .dr-stats b{display:block;color:#e8eef5;font-size:12.5px;font-weight:600}
+  #log{
+    margin:0;max-height:132px;overflow:auto;white-space:pre-wrap;word-break:break-word;
+    background:#080a0d;border:1px solid rgba(255,255,255,.08);border-radius:9px;
+    padding:9px;font:11.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#b9c4d1;
+  }
+  .dr-badge{font-size:10.5px;border-radius:99px;padding:1px 7px;border:1px solid rgba(255,255,255,.14);color:#9aa4b2}
+
+  /* ============ splash: logo hiện ra rồi mờ dần ============ */
+  #splash{
+    position:fixed;inset:0;z-index:300;background:#0f1114;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+    transition:opacity .5s ease, visibility .5s ease;
+  }
+  #splash.gone{opacity:0;visibility:hidden;pointer-events:none}
+  #splash .logo{width:min(42vw,168px);height:auto;filter:drop-shadow(0 10px 26px rgba(0,0,0,.55));
+    animation:logoIn .85s cubic-bezier(.2,.8,.25,1) both}
+  @keyframes logoIn{from{opacity:0;transform:scale(.88) translateY(6px)}to{opacity:1;transform:none}}
+  #splash .nm{font:700 17px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    letter-spacing:.18em;color:#eef1f5;opacity:0;animation:splUp .7s .30s ease forwards}
+  #splash .sb{font:600 10.5px/1 -apple-system,sans-serif;letter-spacing:.34em;color:#77808c;
+    text-transform:uppercase;opacity:0;animation:splUp .7s .48s ease forwards}
+  @keyframes splUp{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){
+    #splash .logo,#splash .nm,#splash .sb{animation:none;opacity:1}
+  }
+
+  /* ============ màn nạp ROM (trước khi có máy) ============ */
+  .bootview{
+    flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;
+    padding:18px;background:#3a3b3e;overflow:auto;
+  }
+  body.has-rom .bootview{display:none}
+  body:not(.has-rom) .screenarea{display:none}
+  body:not(.has-rom) .bar.bottom{display:none}
+  .bootcard{
+    width:min(100%,330px);background:#2a2d31;border:1px solid rgba(255,255,255,.07);
+    border-radius:20px;padding:22px 18px 18px;text-align:center;
+    box-shadow:0 16px 44px rgba(0,0,0,.42);
+  }
+  .bootcard .mini{width:70px;height:70px;margin:0 auto 12px}
+  .bootcard h1{margin:0 0 6px;font-size:15.5px;color:#f3f5f8;letter-spacing:.01em}
+  .bootcard .lede{margin:0 0 16px;font-size:12.5px;line-height:1.55;color:#98a2ae}
+  .bootpick{
+    display:flex;align-items:center;justify-content:center;gap:7px;height:46px;border-radius:13px;
+    background:#2f6fed;color:#fff;font:700 14px/1 -apple-system,sans-serif;cursor:pointer;
+    -webkit-user-select:none;user-select:none;
+  }
+  .bootpick:active{background:#255cc9}
+  #romInfo{margin:14px 0 0;font-size:12px;line-height:1.55;color:#98a2ae;min-height:16px}
+  #romInfo b{color:#e9edf2}
+  #romInfo .ok{color:#4ade80}
+  #romInfo .warn{color:#fbbf24}
+  .bootcard .tiny{margin:12px 0 0;font-size:11px;line-height:1.5;color:#6f7883}
+
+  /* ============ popup dò mã phím ============ */
+  #probe{
+    position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.94);
+    width:min(92vw,336px);max-height:82vh;overflow:auto;z-index:125;
+    background:#24272c;border:1px solid rgba(255,255,255,.1);border-radius:18px;
+    padding:14px;box-shadow:0 22px 60px rgba(0,0,0,.55);
+    opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .18s ease, transform .18s ease, visibility .18s;
+  }
+  body.probe-open #probe{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+  #probe .pop-h{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+  #probe .pop-h h3{margin:0;font-size:14px;color:#f2f4f7;flex:1 1 auto}
+  #probeRow{display:none}
+  body.model-880 #probeRow{display:block}
+  #probe select{width:100%;height:36px;border-radius:10px;background:#11151a;color:#e6edf3;
+    border:1px solid rgba(255,255,255,.14);font-size:13px;padding:0 8px}
+  #probe .code{font:13px/1.6 ui-monospace,Menlo,monospace;color:#cfd6de;background:#11151a;
+    border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:8px 10px;margin:9px 0;text-align:center}
+  #probe .res{font-size:12.5px;line-height:1.5;color:#9aa4b2;min-height:34px}
+  #probe .res .ok{color:#4ade80}
+  #probe .res .warn{color:#fbbf24}
+
+  /* ============ popup nạp RAM + launcher ============ */
+  #ramPop{
+    position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.94);
+    width:min(92vw,336px);max-height:80vh;overflow:auto;z-index:130;
+    background:#24272c;border:1px solid rgba(255,255,255,.1);border-radius:18px;
+    padding:14px 14px 12px;box-shadow:0 22px 60px rgba(0,0,0,.55);
+    opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .18s ease, transform .18s ease, visibility .18s;
+  }
+  body.ram-open #ramPop{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+  #ramPop .pop-h{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+  #ramPop .pop-h h3{margin:0;font-size:14px;color:#f2f4f7;flex:1 1 auto}
+  #ramPop .pop-x{
+    width:28px;height:28px;border-radius:9px;border:1px solid rgba(255,255,255,.12);
+    background:rgba(255,255,255,.06);color:#dfe4ea;font-size:13px;cursor:pointer;flex:0 0 auto;
+  }
+  #ramPop .dr-hex{background:#11151a}
+  #ramPop .sep{height:1px;background:rgba(255,255,255,.08);margin:11px 0 2px}
+</style>
+</head>
+<body>
+<div id="splash">
+  <svg class="logo" viewBox="0 0 120 120" role="img" aria-label="CASIO LAB">
+        <defs>
+          <linearGradient id="bod1" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#33383f"/><stop offset="1" stop-color="#15181c"/>
+          </linearGradient>
+          <linearGradient id="scr1" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#d7e6d0"/><stop offset="1" stop-color="#b9cfb1"/>
+          </linearGradient>
+        </defs>
+        <rect x="3" y="3" width="114" height="114" rx="27" fill="url(#bod1)" stroke="#454c55" stroke-width="2"/>
+        <rect x="17" y="18" width="86" height="34" rx="7" fill="url(#scr1)" stroke="#6f8470" stroke-width="1.5"/>
+        <text x="60" y="41" text-anchor="middle" font-family="ui-monospace,Menlo,monospace"
+              font-size="15" font-weight="700" fill="#3c4a3a" letter-spacing="1">580</text>
+        <g fill="#5f6772">
+          <circle cx="28" cy="66" r="7"/><circle cx="46" cy="66" r="7"/><circle cx="64" cy="66" r="7"/><circle cx="82" cy="66" r="7"/>
+          <circle cx="28" cy="84" r="7"/><circle cx="46" cy="84" r="7"/><circle cx="64" cy="84" r="7"/>
+        </g>
+        <circle cx="92" cy="74" r="7.5" fill="#d9a441"/>
+        <circle cx="92" cy="92" r="7.5" fill="#d9a441"/>
+        <circle cx="28" cy="101" r="6" fill="#8a939e"/>
+        <circle cx="46" cy="101" r="6" fill="#8a939e"/>
+        <rect x="60" y="96" width="40" height="10" rx="5" fill="#8a939e"/>
+      </svg>
+  <div class="nm">CASIO LAB</div>
+  <div class="sb">fx-580VN X · emulator</div>
+</div>
+
+<div class="stage">
+
+  <header class="bar top">
+    <button class="hamburger" id="btnMenu" aria-label="Mở bảng tính năng" aria-expanded="false" aria-controls="drawer">
+      <span></span><span></span><span></span>
+    </button>
+    <span class="bar-title" id="barTitle">CASIO LAB</span>
+    <span class="spacer"></span>
+  </header>
+
+  <section class="bootview" id="bootview">
+    <div class="bootcard">
+      <svg class="mini" viewBox="0 0 120 120" role="img" aria-label="CASIO LAB">
+        <defs>
+          <linearGradient id="bod2" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#33383f"/><stop offset="1" stop-color="#15181c"/>
+          </linearGradient>
+          <linearGradient id="scr2" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#d7e6d0"/><stop offset="1" stop-color="#b9cfb1"/>
+          </linearGradient>
+        </defs>
+        <rect x="3" y="3" width="114" height="114" rx="27" fill="url(#bod2)" stroke="#454c55" stroke-width="2"/>
+        <rect x="17" y="18" width="86" height="34" rx="7" fill="url(#scr2)" stroke="#6f8470" stroke-width="1.5"/>
+        <text x="60" y="41" text-anchor="middle" font-family="ui-monospace,Menlo,monospace"
+              font-size="15" font-weight="700" fill="#3c4a3a" letter-spacing="1">580</text>
+        <g fill="#5f6772">
+          <circle cx="28" cy="66" r="7"/><circle cx="46" cy="66" r="7"/><circle cx="64" cy="66" r="7"/><circle cx="82" cy="66" r="7"/>
+          <circle cx="28" cy="84" r="7"/><circle cx="46" cy="84" r="7"/><circle cx="64" cy="84" r="7"/>
+        </g>
+        <circle cx="92" cy="74" r="7.5" fill="#d9a441"/>
+        <circle cx="92" cy="92" r="7.5" fill="#d9a441"/>
+        <circle cx="28" cy="101" r="6" fill="#8a939e"/>
+        <circle cx="46" cy="101" r="6" fill="#8a939e"/>
+        <rect x="60" y="96" width="40" height="10" rx="5" fill="#8a939e"/>
+      </svg>
+      <h1>Chọn ROM để bắt đầu</h1>
+      <p class="lede">App không kèm ROM. Bạn nạp bản dump của chính mình —
+         máy sẽ tự nhận model và hiện đúng giao diện.</p>
+      <label class="bootpick" for="romFile">📂 Nạp rom.bin
+        <input type="file" id="romFile" accept=".bin,.rom,application/octet-stream" hidden>
+      </label>
+      <p id="romInfo">Hỗ trợ <b>fx-580VN X</b> và <b>fx-880VN X (880BTG)</b> — ROM 256 KB.</p>
+      <p class="tiny">ROM được lưu trên máy bạn để lần sau mở là chạy ngay.</p>
+    </div>
+  </section>
+
+  <div class="screenarea">
+    <div class="device" id="calc">
+      <div class="lcdbox">
+        <canvas id="lcd" width="192" height="64" aria-label="Màn hình LCD 192×64"></canvas>
+      </div>
+      <div class="keys" id="keys" role="group" aria-label="Bàn phím fx-580VN X"></div>
+    </div>
+  </div>
+
+  <footer class="bar bottom">
+    <button class="btn" id="barRom" type="button">ROM</button>
+    <button class="btn" id="barRam" type="button">Nạp RAM</button>
+    <button class="btn" id="barOn" type="button">ON</button>
+  </footer>
+
+  <p class="hint" id="hint" hidden></p>
+
+</div>
+
+<div class="scrim" id="scrim"></div>
+
+<aside class="drawer" id="drawer" aria-hidden="true" aria-label="Tính năng">
+  <div class="dr-head">
+    <h2>Tính năng</h2>
+    <span class="tag" id="drTag">CASIO LAB</span>
+    <button class="dr-x" id="drClose" aria-label="Đóng">✕</button>
+  </div>
+
+  <div class="dr-body">
+    <div class="dr-sec">
+      <h3>Thông số</h3>
+      <div class="dr-stats">
+        <div><span>Model</span><b id="stModel">—</b></div>
+        <div><span>Phím</span><b id="stKeys">—</b></div>
+        <div><span>PC</span><b id="stPc">—</b></div>
+        <div><span>SP</span><b id="stSp">—</b></div>
+        <div><span>Tốc độ</span><b id="stSpeed">—</b></div>
+        <div><span>Chu kỳ</span><b id="stCyc">0</b></div>
+        <div><span>ROM</span><b id="stRom">—</b></div>
+        <div><span>LCD</span><b id="stLcd">—</b></div>
+      </div>
+    </div>
+
+    <div class="dr-sec" id="probeRow">
+      <h3>Công cụ 880</h3>
+      <div class="dr-row"><button class="btn wide" id="probeOpen">🔎 Dò mã phím 880</button></div>
+      <p class="dr-note">Lõi chỉ có bảng mã của 580VN X. Dùng công cụ này để tìm mã đúng cho từng phím 880 (lưu trên máy).</p>
+    </div>
+
+    <div class="dr-sec">
+      <h3>Nhật ký</h3>
+      <pre id="log">Sẵn sàng.</pre>
+    </div>
+  </div>
+</aside>
+
+<div class="scrim" id="probeScrim"></div>
+
+<div id="probe" role="dialog" aria-modal="true" aria-labelledby="probeTitle">
+  <div class="pop-h">
+    <h3 id="probeTitle">Dò mã phím 880</h3>
+    <button class="pop-x" id="probeClose" aria-label="Đóng">✕</button>
+  </div>
+  <p class="dr-note" style="margin:0 0 8px">Chọn phím rồi bấm <b>Thử</b> — app khởi động lại máy, gửi thử một mã và so màn hình.
+     Khi màn hình hiện <b>đúng thứ bạn muốn</b> thì bấm <b>Lưu mã</b>.</p>
+  <select id="probeKey"></select>
+  <div class="code" id="probeCode">—</div>
+  <div class="dr-row">
+    <button class="btn" id="probePrev">◀</button>
+    <button class="btn primary" id="probeTry">Thử mã này</button>
+    <button class="btn" id="probeNext">▶</button>
+  </div>
+  <div class="dr-row" style="margin-top:8px">
+    <button class="btn primary" id="probeSave">Lưu mã</button>
+    <button class="btn" id="probeExport">Xuất bảng mã</button>
+  </div>
+  <p class="res" id="probeRes">Chưa thử.</p>
+</div>
+
+<div class="scrim" id="ramScrim"></div>
+
+<div id="ramPop" role="dialog" aria-modal="true" aria-labelledby="ramPopTitle">
+  <div class="pop-h">
+    <h3 id="ramPopTitle">Nạp RAM &amp; Launcher</h3>
+    <button class="pop-x" id="popClose" aria-label="Đóng">✕</button>
+  </div>
+
+  <label class="dr-lbl" for="payloadHex">Hex payload → 0xE9E0 (tối đa 1022 byte)</label>
+  <textarea class="dr-hex" id="payloadHex" rows="4" spellcheck="false"
+            autocapitalize="off" autocomplete="off" autocorrect="off"
+            placeholder="3E 01 5B A8 …  hoặc viết liền 3E015BA8…"></textarea>
+  <div class="dr-row">
+    <button class="btn primary" id="payloadWrite">Ghi vào RAM</button>
+    <button class="btn" id="payloadRun">Ghi &amp; chạy</button>
+  </div>
+  <div class="dr-row" style="margin-top:8px">
+    <button class="btn" id="ramSample">Payload mẫu</button>
+    <button class="btn primary" id="btnLauncher">🚀 Launcher</button>
+  </div>
+
+  <div class="sep"></div>
+
+  <label class="dr-lbl" for="ramAddr">Xem / sửa RAM</label>
+  <div class="dr-row">
+    <input class="dr-inp" id="ramAddr" value="E9E0" maxlength="4" spellcheck="false" aria-label="Địa chỉ RAM (hex)">
+    <button class="btn" id="ramRead">Đọc</button>
+    <button class="btn" id="ramPrev">◀</button>
+    <button class="btn" id="ramNext">▶</button>
+  </div>
+  <textarea class="dr-hex" id="ramHex" rows="2" spellcheck="false" aria-label="Byte RAM dạng hex"></textarea>
+  <div class="dr-row"><button class="btn" id="ramWrite">Ghi 32 byte trên</button></div>
+</div>
+
+<script type="module">
+import { createEmu, parseHex, PHASE, keys as loadKeys, initEmu } from "./emu/runner.js";
+
+/* Payload Flappy nhúng sẵn (giống lab/sample/flappy.hex) — không dùng fetch()
+   để chạy được cả trong WKWebView với custom scheme casio://. */
+const SAMPLE_HEX = "D0 08 33 30 60 8C 30 30 21 A1 30 30 19 20 0A 0A 46 98 30 30 F2 D9 00 D8 34 7B 31 30 08 01 D8 EC CC 3D 32 30 34 7B 31 30 03 00 1E DA D0 08 33 30 5C A0 30 30 9A 3B 31 30 70 61 31 30 30 AC 32 30 0C EC 31 30 BE D7 96 C6 31 30 4C 09 31 30 21 11 32 30 21 11 32 30 02 F2 32 30 64 60 31 30 96 C6 31 30 46 A2 30 30 C6 D7 D4 F0 32 30 C8 D7 92 7E 32 30 DE 5F 31 30 40 00 8A 9E 30 30 02 F2 32 30 64 60 31 30 D4 F0 32 30 03 EA 21 A1 30 30 00 00 00 00 46 98 30 30 D4 E3 00 00 21 A1 30 30 00 00 00 00 46 98 30 30 D4 E3 00 00 7D EB 32 30 98 D9 21 C1 31 30 30 07 32 30 08 DA FC D7 74 19 31 30 5C 04 32 30 54 D7 FE 01 04 EA 48 D7 BA B2 D2 9A 30 30 D0 08 33 30 DA 7B 31 30 03 00 C9 EC 05 00 00 00 66 3B 31 30 70 61 31 30 D8 4B 31 30 5A A7 31 30 7D EB 32 30 C6 D1 21 C1 31 30 30 07 32 30 06 DA 70 D8 74 19 31 30 4A B3 31 30 70 61 31 30 21 A1 30 30 26 D8 38 D3 21 79 31 30 38 D3 00 00 8C DC 31 30 D0 08 33 30 02 F2 32 30 DA 77 31 30 B8 00 D6 4B 31 30 A5 9C 30 30 6C D8 5A D9 72 1F 32 30 4A B3 31 30 70 61 31 30 74 82 31 30 30 AC 32 30 21 11 32 30 CA A6 31 30 21 C1 31 30 30 07 32 30 06 DA B0 D8 74 19 31 30 21 A1 30 30 1A D3 42 D3 2D 65 31 30 1A D3 DE EC 7E 78 32 30 D0 08 33 30 24 B3 31 30 77 A8 31 30 DE 5F 31 30 12 00 C2 92 31 30 00 00 30 07 32 30 06 DA 30 D9 74 19 31 30 A2 94 32 30 EC E9 D6 4B 31 30 A2 94 32 30 20 00 8A 9E 30 30 A8 1B 32 30 DE 5F 31 30 16 00 C2 92 31 30 00 00 30 07 32 30 08 DA 30 D9 74 19 31 30 34 7B 31 30 EC E9 19 20 D8 39 31 30 78 89 31 30 00 D2 E8 9D 30 30 DE 3D 32 30 0A EC 31 30 38 36 78 30 B8 3A E6 D9 D0 EC 88 A5 31 30 74 1F 32 30 A6 A8 30 30 B5 EA 7D EB 32 30 00 00 21 C1 31 30 30 07 32 30 08 DA 5A D9 74 19 31 30 5C 04 32 30 02 D8 40 02 B2 EA F6 D7 BA B2 12 9D 30 30 6A D9 EA F5 32 30 7A 6E 31 30 30 30 B4 EC 0C EC 31 30 0C DA 21 9C 30 30 D0 08 33 30 0C FA 32 30 D4 F0 32 30 00 00 4A C6 31 30 87 53 31 30 74 1F 32 30 46 EC D4 F0 32 30 EC E9 74 89 31 30 00 00 A0 9C 30 30 E8 E9 BA EA 54 E2 30 30 4A EC 30 AC 32 30 0C EC 31 30 1A DA 21 9C 30 30 8C 84 32 30 30 07 32 30 06 DA 00 D9 74 19 31 30 54 E2 30 30 4E EC 68 9B 30 30 30 07 32 30 06 DA E6 D9 74 19 31 30 80 F7 32 30 00 00 78 5C 31 30 82 D1 38 77 32 30 3F 00 40 80 44 80 46 C0 C0 80 80 80 80 80 80 80 7F 00 12 00 44 07 40 07 44 07 30 30 98 D9 80 04 92 D9 00 F9 00 00 98 D9 FD 00 36 00 00 00 38 36 78 30 B8 3A 00 00 53 63 6F 72 65 3A 30 00";
+
+/* ------------------------------------------------------------------
+   MẶT PHÍM — in đúng như máy thật.
+   khoá = "x0,y0" trong lưới 43×28 của bảng phím emulator, nên vị trí
+   và mã phím (ki/ko) luôn khớp nhau kể cả khi tên key trong WASM khác.
+   face : chữ trên nắp phím      gold/red/blue/white : chữ in phụ trên thân
+   ------------------------------------------------------------------ */
+const FACES = {
+  "0,0":   { cls:"round", gold:"SHIFT" },
+  "7,0":   { cls:"round", rose:"ALPHA" },
+  "29,0":  { cls:"round", white:"MENU" },
+  "36,0":  { cls:"round", gold:"SETUP", white:"ON" },
+  "18,0":  { cls:"arrow", face:"▲", name:"lên" },
+  "18,4":  { cls:"arrow", face:"▼", name:"xuống" },
+  "14,2":  { cls:"arrow", face:"◀", name:"trái" },
+  "25,2":  { cls:"arrow", face:"▶", name:"phải" },
+
+  "0,4":   { cls:"pill", face:"OPTN" },
+  "7,4":   { cls:"pill", face:"CALC", gold:"SOLVE" },
+  "29,4":  { cls:"fn", face:"∫", gold:"d/dx" },
+  "36,4":  { cls:"fn", face:"<span class='it'>x</span>", gold:"<span class='it'>y</span>" },
+
+  "0,7":   { cls:"fn", gold:"a b/c", rose:"◻R",
+             face:"<span class='frac'><i>◻</i><i>◻</i></span>" },
+  "7,7":   { cls:"fn", face:"√◻", gold:"∛", rose:"(◻)" },
+  "14,7":  { cls:"fn", face:"<span class='it'>x</span><span class='sup'>2</span>", gold:"<span class='it'>x</span><span class='sup'>3</span>", blue:"DEC", rose:"◻" },
+  "22,7":  { cls:"fn", face:"<span class='it'>x</span><span class='sup'>◻</span>", gold:"<span class='sup'><span class='it'>x</span></sup>√", blue:"HEX" },
+  "29,7":  { cls:"fn", face:"log◻", gold:"10<span class='sup'>◻</span>", blue:"BIN" },
+  "36,7":  { cls:"fn", face:"ln", gold:"e<span class='sup'>◻</span>", blue:"OCT" },
+
+  "0,10":  { cls:"fn", face:"(−)", gold:"log", rose:"A", blue:"◻" },
+  "7,10":  { cls:"fn", face:"° ’ ”", gold:"FACT", rose:"B", blue:"◻" },
+  "14,10": { cls:"fn", face:"<span class='it'>x</span><span class='sup'>−1</span>", gold:"<span class='it'>x</span>!", rose:"C" },
+  "22,10": { cls:"fn", face:"sin", gold:"sin<span class='sup'>−1</span>", rose:"D" },
+  "29,10": { cls:"fn", face:"cos", gold:"cos<span class='sup'>−1</span>", rose:"E" },
+  "36,10": { cls:"fn", face:"tan", gold:"tan<span class='sup'>−1</span>", rose:"F" },
+
+  "0,13":  { cls:"fn", face:"STO", gold:"RECALL" },
+  "7,13":  { cls:"fn", face:"ENG", gold:"◻←◻", rose:"◻" },
+  "14,13": { cls:"fn", face:"(", gold:"Abs", rose:"X" },
+  "22,13": { cls:"fn", face:")", gold:"◻", rose:"Y" },
+  "29,13": { cls:"fn", face:"S⇔D", gold:"a b/c⇔d/c", rose:"Z" },
+  "36,13": { cls:"fn", face:"M+", gold:"M−", rose:"M" },
+
+  "4,16":  { cls:"num", face:"7", gold:"CONST" },
+  "11,16": { cls:"num", face:"8", gold:"CONV" },
+  "18,16": { cls:"num", face:"9", gold:"RESET" },
+  "25,16": { cls:"del", face:"DEL", gold:"INS", rose:"UNDO" },
+  "32,16": { cls:"ac",  face:"AC", gold:"OFF" },
+
+  "4,19":  { cls:"num", face:"4" },
+  "11,19": { cls:"num", face:"5" },
+  "18,19": { cls:"num", face:"6" },
+  "25,19": { cls:"num op", face:"×", gold:"nPr", rose:"GCD" },
+  "32,19": { cls:"num op", face:"÷", gold:"nCr", rose:"LCM" },
+
+  "4,22":  { cls:"num", face:"1" },
+  "11,22": { cls:"num", face:"2" },
+  "18,22": { cls:"num", face:"3" },
+  "25,22": { cls:"num op", face:"+", gold:"Pol(", rose:"Int" },
+  "32,22": { cls:"num op", face:"−", gold:"Rec(", rose:"Intg" },
+
+  "4,25":  { cls:"num", face:"0", gold:"Rand" },
+  "11,25": { cls:"num", face:"•", gold:"Ran#", rose:"RanInt" },
+  "18,25": { cls:"num small", face:"×10<span class='sup'>◻</span>", gold:"π", rose:"e" },
+  "25,25": { cls:"num", face:"Ans", gold:"%", rose:"PreAns" },
+  "32,25": { cls:"num op", face:"=", gold:"≈" },
+};
+
+const $ = (id) => document.getElementById(id);
+const canvas = $("lcd");
+const ctx = canvas.getContext("2d", { alpha: false });
+const LW = canvas.width, LH = canvas.height;
+const img = ctx.createImageData(LW, LH);
+
+let session = null;
+let keyList = [];          // [{id, ki, ko, el}]
+let keyByCoord = new Map();
+
+let running = false;
+let rafId = 0;
+let booting = false;
+
+/* ---------------- nhật ký + trạng thái ---------------- */
+const logEl = $("log");
+function log(msg) {
+  const t = new Date().toTimeString().slice(0, 8);
+  logEl.textContent += "\n[" + t + "] " + msg;
+  const lines = logEl.textContent.split("\n");
+  if (lines.length > 160) logEl.textContent = lines.slice(-160).join("\n");
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+function setHint(text) { $("hint").innerHTML = text; }
+
+/* ---------------- vẽ LCD ---------------- */
+let contrast = 50;
+/* Màu lấy từ ảnh chụp máy thật: nền LCD (213,229,218), mực gần đen. */
+const OFF0 = [214, 227, 214], OFF1 = [199, 213, 199];   // = đúng màu xanh trên ảnh
+const ON0 = [26, 36, 24], ON1 = [8, 12, 7];
+function mix(a, b, t) {
+  return [Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t), Math.round(a[2] + (b[2] - a[2]) * t)];
+}
+function drawLcd(px) {
+  const t = Math.min(1, Math.max(0, contrast / 100));
+  const off = mix(OFF0, OFF1, t), on = mix(ON0, ON1, t);
+  const d = img.data;
+  for (let i = 0, n = LW * LH; i < n; i++) {
+    const c = px && px[i] ? on : off;
+    d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+/* ---------------- dàn phím ---------------- */
+function legendHTML(f) {
+  const parts = [];
+  // Thứ tự in trên máy thật: SETUP (vàng) đứng trước ON (trắng)
+  if (f.gold) parts.push('<span class="g">' + f.gold + "</span>");
+  if (f.white) parts.push('<span class="w">' + f.white + "</span>");
+  if (f.rose) parts.push('<span class="r">' + f.rose + "</span>");
+  if (f.blue) parts.push('<span class="b">' + f.blue + "</span>");
+  return parts.join("");
+}
+
+/* ---------------- fx-880VN X (880BTG): mặt máy + bảng phím ---------------- */
+/* Ảnh mặt máy lấy từ ảnh chụp màn hình máy thật người dùng gửi (đã xoá nội dung
+   menu in trên LCD để canvas sống vẽ đè). Toạ độ dưới đây ĐO trên ảnh đó,
+   đơn vị % so với ảnh 704×1349. */
+const FACE880 = { src: "./face-880.png", w: 828, h: 1388,
+  lcd: [10.1449, 2.6657, 79.8309, 19.0922] };
+const HIT880 = {
+  "ON":       [76, 366, 64, 64],
+  "HOME":     [190, 366, 80, 80],
+  "UP":       [436, 356, 78, 78],
+  "TOOLS-UP": [678, 356, 80, 94],
+  "TOOLS-DN": [678, 450, 80, 94],
+  "SETTINGS": [68, 462, 80, 80],
+  "UNDO":     [190, 462, 80, 80],
+  "LEFT":     [314, 462, 78, 80],
+  "OK":       [434, 462, 80, 78],
+  "RIGHT":    [556, 462, 80, 78],
+  "DOWN":     [434, 570, 80, 78],
+  "SHIFT":    [68, 574, 80, 80],
+  "VARIABLE": [192, 580, 78, 78],
+  "FUNCTION": [314, 580, 78, 78],
+  "CATALOG":  [558, 580, 78, 78],
+  "TOOLS":    [680, 580, 78, 78],
+  "x-var":    [70, 686, 78, 78],
+  "a/b":      [192, 686, 78, 78],
+  "sqrt":     [314, 686, 78, 78],
+  "x2":       [436, 686, 78, 78],
+  "log":      [558, 686, 78, 78],
+  "ln":       [680, 686, 78, 78],
+  "Ans":      [70, 794, 78, 76],
+  "sin":      [192, 794, 78, 76],
+  "cos":      [314, 794, 78, 76],
+  "tan":      [436, 794, 78, 76],
+  "(":        [558, 794, 78, 76],
+  ")":        [680, 794, 78, 76],
+  "7":        [64, 902, 102, 100],
+  "8":        [214, 902, 100, 100],
+  "9":        [362, 902, 102, 100],
+  "DEL":      [512, 902, 100, 100],
+  "AC":       [662, 902, 100, 100],
+  "4":        [64, 1024, 102, 100],
+  "5":        [214, 1024, 100, 100],
+  "6":        [362, 1024, 102, 100],
+  "x-mul":    [512, 1024, 100, 100],
+  "÷":        [662, 1024, 100, 100],
+  "1":        [64, 1146, 102, 102],
+  "2":        [214, 1146, 100, 102],
+  "3":        [362, 1146, 102, 102],
+  "+":        [512, 1146, 100, 102],
+  "-":        [662, 1146, 100, 102],
+  "0":        [64, 1270, 102, 100],
+  ".":        [214, 1270, 100, 100],
+  "x10":      [362, 1270, 102, 100],
+  "FORMAT":   [512, 1270, 100, 100],
+  "EXE":      [662, 1270, 100, 100],
+};
+/* Nhãn phím 880 -> nhãn phím trong bảng mã của lõi (hiện chỉ có bảng của 580).
+   null = lõi chưa có mã cho phím này (bấm sẽ báo trong nhật ký). */
+const MAP880 = {
+  "ON": "ON", "HOME": "MODE", "UP": "UP", "TOOLS-UP": "UP", "TOOLS-DN": "DOWN",
+  "SETTINGS": "MODE", "UNDO": "DEL", "LEFT": "LEFT", "OK": "=", "RIGHT": "RIGHT", "DOWN": "DOWN",
+  "SHIFT": "SHIFT", "VARIABLE": "RCL", "FUNCTION": "ALPHA", "CATALOG": "x3", "TOOLS": "Abs",
+  "x-var": "xn", "a/b": "a/b", "sqrt": "sqrt", "x2": "x2", "log": "log", "ln": "ln",
+  "Ans": "Ans", "sin": "sin", "cos": "cos", "tan": "tan", "(": "(", ")": ")",
+  "7": "7", "8": "8", "9": "9", "DEL": "DEL", "AC": "AC",
+  "4": "4", "5": "5", "6": "6", "x-mul": "X", "÷": "/", "1": "1", "2": "2", "3": "3",
+  "+": "+", "-": "-", "0": "0", ".": ".", "x10": "x10", "FORMAT": "S<>D", "EXE": "=",
+};
+
+/* Toạ độ 50 vùng bấm — ĐO TRỰC TIẾP TRÊN ẢNH face.png bằng cách dò
+   từng nắp phím (trắng / đen / xanh), 4 phím tròn và 4 cánh D-pad),
+   đơn vị % so với tấm ảnh: [left, top, width, height].
+   Vì ảnh không dùng lưới 43x28 (phím chức năng và phím số có bước khác
+   nhau) nên mỗi phím phải có hình chữ nhật riêng thì bấm mới không lệch. */
+const HIT = {
+  "4,16":[8.937,66.476,14.372,5.731],
+  "11,16":[25.966,66.476,14.130,5.731],
+  "18,16":[42.874,66.476,14.251,5.731],
+  "4,19":[8.937,74.713,14.372,5.731],
+  "11,19":[25.966,74.713,14.130,5.731],
+  "18,19":[42.874,74.713,14.251,5.731],
+  "25,19":[59.541,74.713,14.251,5.731],
+  "32,19":[76.570,74.713,14.130,5.731],
+  "4,22":[8.937,82.951,14.372,5.731],
+  "11,22":[25.966,82.951,14.130,5.731],
+  "18,22":[42.874,82.951,14.251,5.731],
+  "25,22":[59.541,82.951,14.251,5.731],
+  "32,22":[76.570,82.951,14.130,5.731],
+  "4,25":[8.937,91.189,14.372,5.802],
+  "11,25":[25.966,91.189,14.130,5.802],
+  "18,25":[42.874,91.189,14.251,5.802],
+  "25,25":[59.541,91.189,14.251,5.802],
+  "32,25":[76.570,91.189,14.130,5.802],
+  "25,16":[59.420,66.404,14.372,5.802],
+  "32,16":[76.449,66.404,14.372,5.802],
+  "0,4":[8.696,37.751,11.836,4.083],
+  "7,4":[22.826,37.751,11.836,4.083],
+  "29,4":[65.217,37.751,11.715,4.083],
+  "36,4":[79.348,37.751,11.715,4.083],
+  "0,7":[8.696,44.771,11.836,4.083],
+  "7,7":[22.826,44.771,11.836,4.083],
+  "14,7":[36.957,44.771,11.836,4.083],
+  "22,7":[51.087,44.771,11.836,4.083],
+  "29,7":[65.217,44.771,11.715,4.083],
+  "36,7":[79.348,44.771,11.715,4.083],
+  "0,10":[8.696,51.791,11.836,4.155],
+  "7,10":[22.826,51.791,11.836,4.155],
+  "14,10":[36.957,51.791,11.836,4.155],
+  "22,10":[51.087,51.791,11.836,4.155],
+  "29,10":[65.217,51.791,11.715,4.155],
+  "36,10":[79.348,51.791,11.715,4.155],
+  "0,13":[8.696,58.883,11.836,4.083],
+  "7,13":[22.826,58.883,11.836,4.083],
+  "14,13":[36.957,58.883,11.836,4.083],
+  "22,13":[51.087,58.883,11.836,4.083],
+  "29,13":[65.217,58.883,11.715,4.083],
+  "36,13":[79.348,58.883,11.715,4.083],
+  "0,0":[9.783,27.579,8.213,4.871],
+  "7,0":[22.343,27.579,8.213,4.871],
+  "29,0":[69.082,27.579,8.213,4.871],
+  "36,0":[81.763,27.579,8.213,4.871],
+  "18,0":[41.787,27.436,16.184,4.943],
+  "18,4":[41.908,34.599,16.063,4.943],
+  "14,2":[34.541,30.229,8.454,6.590],
+  "25,2":[56.763,30.229,8.454,6.519],
+};
+
+function buildKeys(keys) {
+  const box = $("keys");
+  box.innerHTML = "";
+  keyList = [];
+  keyByCoord.clear();
+
+  for (const k of keys) {
+    const id = k.x0 + "," + k.y0;
+    const f = FACES[id] || { cls: "fn", face: k.label };
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = "key " + f.cls;
+    // mỗi phím đặt đúng hình chữ nhật đo trên ảnh
+    const h = HIT[id];
+    if (h) {
+      el.style.left = h[0] + "%";
+      el.style.top = h[1] + "%";
+      el.style.width = h[2] + "%";
+      el.style.height = h[3] + "%";
+    }
+    el.dataset.id = id;
+
+    el.setAttribute("aria-label", f.name || (f.face ? f.face.replace(/<[^>]+>/g, "") : k.label));
+
+    const lgd = legendHTML(f);
+    // .cap chỉ để loé sáng khi bấm; .lg (chữ in phụ) ẩn vì đã có trong ảnh
+    el.innerHTML =
+      '<span class="lg">' + lgd + "</span>" +
+      '<span class="cap"><span class="face">' + (f.face || "") + "</span></span>";
+
+    const item = { id, ki: k.ki, ko: k.ko, el, face: f };
+    attach(el, item);
+    box.appendChild(el);
+    keyList.push(item);
+    keyByCoord.set(id, item);
+  }
+
+  $("stKeys").textContent = keys.length + " phím";
+
+  // tự kiểm tra: phím nào lẽ ra có chữ trên nắp mà lại trống?
+  const blank = keyList.filter((it) =>
+    it.face.face && it.el.querySelector(".face") &&
+    it.el.querySelector(".face").textContent.trim() === "");
+  if (blank.length) log("CẢNH BÁO: " + blank.length + " phím thiếu chữ: " + blank.map((b) => b.id).join(" "));
+}
+
+/* ---------------- dựng bàn phím theo model ---------------- */
+let KEY_TABLE = [];      // bảng mã phím của lõi (fx-580VN X)
+
+function buildKeys880() {
+  const box = $("keys");
+  box.innerHTML = "";
+  keyList = [];
+  keyByCoord.clear();
+  const byLabel = new Map(KEY_TABLE.map((k) => [k.label, k]));
+
+  for (const [label, r] of Object.entries(HIT880)) {
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = "key round";
+    el.style.left = (r[0] / FACE880.w * 100) + "%";
+    el.style.top = (r[1] / FACE880.h * 100) + "%";
+    el.style.width = (r[2] / FACE880.w * 100) + "%";
+    el.style.height = (r[3] / FACE880.h * 100) + "%";
+    el.dataset.id = label;
+    el.setAttribute("aria-label", label);
+    el.innerHTML = '<span class="cap"></span>';
+
+    const learned = learnedKey(label);
+    const target = MAP880[label];
+    const k = learned ? { ki: learned[0], ko: learned[1] } : (target ? byLabel.get(target) : null);
+    if (k) {
+      const item = { id: label, ki: k.ki, ko: k.ko, el, face: { face: label } };
+      attach(el, item);
+      keyList.push(item);
+      keyByCoord.set(label, item);
+    } else {
+      el.classList.add("dead");
+      el.addEventListener("click", () => log("Phím " + label + " chưa có mã trong lõi giả lập (lõi mới có bảng mã của 580VN X)."));
+    }
+    box.appendChild(el);
+  }
+  $("stKeys").textContent = Object.keys(HIT880).length + " phím";
+}
+
+/* ---------------- học mã phím cho 880 (lưu trong localStorage) ---------------- */
+const LEARN_KEY = "casio.keymap.fx880btg";
+function loadLearned() {
+  try { return JSON.parse(localStorage.getItem(LEARN_KEY) || "{}"); } catch (_) { return {}; }
+}
+function learnedKey(label) {
+  const m = loadLearned();
+  return Array.isArray(m[label]) ? m[label] : null;
+}
+function saveLearned(label, ki, ko) {
+  const m = loadLearned();
+  m[label] = [ki, ko];
+  try { localStorage.setItem(LEARN_KEY, JSON.stringify(m)); } catch (_) {}
+}
+
+/* Các mã đem thử: tổ hợp (ki, ko) thường gặp của ma trận phím ClassWiz. */
+const PROBE_CODES = (() => {
+  const out = [];
+  for (const ki of [0, 1, 2, 3, 4, 5, 6, 7, 8, 16, 32, 64, 128]) {
+    for (const ko of [1, 2, 4, 8, 16, 32, 64, 128]) out.push([ki, ko]);
+  }
+  return out;
+})();
+let probeIdx = 0;
+
+function probeRefresh() {
+  const c = PROBE_CODES[probeIdx] || PROBE_CODES[0];
+  $("probeCode").textContent = "ki=" + c[0] + "   ko=" + c[1] + "   (" + (probeIdx + 1) + "/" + PROBE_CODES.length + ")";
+  const l = learnedKey($("probeKey").value);
+  if (l) $("probeRes").innerHTML = 'Đang lưu cho phím này: <b>ki=' + l[0] + " ko=" + l[1] + "</b>";
+}
+
+function openProbe() {
+  const sel = $("probeKey");
+  if (!sel.options.length) {
+    for (const label of Object.keys(HIT880)) {
+      const o = document.createElement("option");
+      o.value = label; o.textContent = label;
+      sel.appendChild(o);
+    }
+  }
+  document.body.classList.add("probe-open");
+  probeRefresh();
+}
+function closeProbe() { document.body.classList.remove("probe-open"); }
+
+async function probeTry() {
+  if (!session) { $("probeRes").textContent = "Chưa nạp ROM."; return; }
+  const [ki, ko] = PROBE_CODES[probeIdx];
+  $("probeRes").textContent = "Đang thử…";
+  await new Promise((r) => setTimeout(r, 30));
+  stopLoop();
+  try {
+    session.reset();
+    session.boot(2000000, 250000);
+    const before = session.render();
+    session.press(ki, ko); session.step(60000);
+    session.release(); session.step(60000);
+    const after = session.render();
+    let diff = 0;
+    for (let i = 0; i < after.length; i++) if ((before[i] ? 1 : 0) !== (after[i] ? 1 : 0)) diff++;
+    drawLcd(after);
+    updateStats();
+    $("probeRes").innerHTML = diff
+      ? '<b class="ok">Màn hình ĐỔI (' + diff + ' điểm)</b> — nếu đúng phím bạn muốn thì bấm <b>Lưu mã</b>.'
+      : '<span class="warn">Không có phản hồi</span> — bấm ▶ để thử mã kế.';
+  } catch (err) {
+    $("probeRes").textContent = "Lỗi: " + err.message;
+  }
+  startLoop();
+}
+
+window.__probeSet = (ki, ko) => {          // để tự kiểm tra
+  const i = PROBE_CODES.findIndex((c) => c[0] === ki && c[1] === ko);
+  if (i < 0) return false;
+  probeIdx = i; probeRefresh(); return true;
+};
+
+$("probeOpen").addEventListener("click", openProbe);
+$("probeClose").addEventListener("click", closeProbe);
+$("probeScrim").addEventListener("click", closeProbe);
+$("probePrev").addEventListener("click", () => { probeIdx = (probeIdx - 1 + PROBE_CODES.length) % PROBE_CODES.length; probeRefresh(); });
+$("probeNext").addEventListener("click", () => { probeIdx = (probeIdx + 1) % PROBE_CODES.length; probeRefresh(); });
+$("probeTry").addEventListener("click", () => { probeTry(); });
+$("probeKey").addEventListener("change", probeRefresh);
+$("probeSave").addEventListener("click", () => {
+  const label = $("probeKey").value;
+  const [ki, ko] = PROBE_CODES[probeIdx];
+  saveLearned(label, ki, ko);
+  $("probeRes").innerHTML = '<b class="ok">Đã lưu</b> phím ' + label + " → ki=" + ki + " ko=" + ko + ". Bấm ✕ rồi thử lại phím đó.";
+  log("Học mã phím 880: " + label + " → ki=" + ki + ", ko=" + ko);
+});
+$("probeExport").addEventListener("click", () => {
+  const m = loadLearned();
+  log("Bảng mã 880 đã học (" + Object.keys(m).length + " phím): " + JSON.stringify(m));
+  $("probeRes").textContent = "Đã ghi bảng mã vào nhật ký (☰) — copy dòng đó gửi mình là xong.";
+});
+
+/* Đổi mặt máy + bàn phím theo model đang chạy. */
+function applyModelUI(id) {
+  const calc = $("calc"), lcdBox = document.querySelector(".lcdbox");
+  if (id === "fx880btg") {
+    calc.style.setProperty("--asp", FACE880.w + " / " + FACE880.h);
+    calc.style.setProperty("--aspn", (FACE880.w / FACE880.h).toFixed(5));
+    calc.style.backgroundImage = 'url("' + FACE880.src + '")';
+    calc.style.backgroundSize = "100% 100%";
+    lcdBox.style.left = FACE880.lcd[0] + "%";
+    lcdBox.style.top = FACE880.lcd[1] + "%";
+    lcdBox.style.width = FACE880.lcd[2] + "%";
+    lcdBox.style.height = FACE880.lcd[3] + "%";
+    buildKeys880();
+  } else {
+    calc.style.setProperty("--asp", "828 / 1396");
+    calc.style.setProperty("--aspn", "0.59312");
+    calc.style.backgroundImage = 'url("./face.png")';
+    lcdBox.style.left = "10.8696%"; lcdBox.style.top = "5.0859%";
+    lcdBox.style.width = "78.0193%"; lcdBox.style.height = "18.5530%";
+    if (KEY_TABLE.length) buildKeys(KEY_TABLE);
+  }
+  document.body.classList.toggle("model-880", id === "fx880btg");
+  window.__modelUI = id;      // để tự kiểm tra (không ảnh hưởng chạy thật)
+}
+window.__applyModelUI = (id) => applyModelUI(id);
+
+/* Nhấn / nhả phím.
+   Máy thật quét ma trận phím theo CHU KỲ CPU, không theo thời gian. Bản trước
+   nhả phím sau 120 ms => nếu lúc đó vòng lặp chưa chạy đủ bước (rAF bị bóp,
+   máy đang boot, tab vừa quay lại…) thì firmware chưa hề thấy phím => "lúc
+   được lúc không". Bây giờ trước khi nhả, ta chạy bù đủ số chu kỳ cho vài lần
+   quét, nên phím nào bấm cũng ăn. */
+const SCAN_CYCLES = 45000;   // ~ 3-6 lần quét ma trận (đo trên ROM thật)
+let heldItem = null, heldEl = null, pressCycles = 0;
+
+function pressKey(item, el) {
+  if (!session) { log("Chưa nạp ROM — bấm ☰ để nạp rom.bin."); return; }
+  if (item.id === "36,0") { powerCycle(); return; }
+  if (heldItem) forceRelease();          // nhả phím cũ trước, tránh kẹt phím
+  heldItem = item; heldEl = el;
+  pressCycles = session.status().cycles;
+  session.press(item.ki, item.ko);
+  // Chạy đủ vài chu kỳ quét NGAY khi vừa bấm: máy thật quét ma trận theo chu kỳ
+  // CPU, nên nếu chỉ dựa vào vòng rAF (bị iOS bóp khi cuộn/vẽ) thì phím bấm
+  // nhanh sẽ không được thấy => gõ 10 số chỉ hiện 6. Bước này rẻ (~0,6 ms).
+  session.step(SCAN_CYCLES);
+  window.__pressCount = (window.__pressCount || 0) + 1;   // đếm để tự kiểm tra
+  if (navigator.vibrate) { try { navigator.vibrate(8); } catch (_) {} }
+}
+
+function forceRelease() {
+  if (heldEl) heldEl.classList.remove("down");
+  if (session && heldItem) {
+    const gap = session.status().cycles - pressCycles;
+    if (gap < SCAN_CYCLES) session.step(SCAN_CYCLES - gap);   // đảm bảo đã quét
+    session.release();
+    // Sau khi nhả phải chạy thêm vài chu kỳ để firmware QUÉT thấy phím đã nhả.
+    // Thiếu bước này thì bấm nhanh liên tiếp (nhất là cùng một phím) sẽ mất phím.
+    session.step(SCAN_CYCLES);
+    if (!running) drawLcd(session.render());
+    updateStats();
+  }
+  heldItem = null; heldEl = null;
+}
+
+function attach(el, item) {
+  let lastTouch = 0;
+  const isTouchEcho = () => Date.now() - lastTouch < 800;
+  const down = (ev) => {
+    if (ev && ev.cancelable) ev.preventDefault();
+    el.classList.add("down");
+    pressKey(item, el);
+  };
+  const up = (ev) => {
+    if (ev && ev.cancelable) ev.preventDefault();
+    if (heldEl !== el) return;
+    forceRelease();
+  };
+
+  /* iOS: touchstart/touchend ăn NGAY. Trước đây chỉ dùng pointerdown thì
+     WKWebView còn chờ nhận diện double-tap (~300 ms) => bấm 2 lần liên tiếp
+     bị gộp thành 1 cử chỉ và chỉ nhận 1 phím, tay thấy "khựng". */
+  el.addEventListener("touchstart", (ev) => {
+    lastTouch = Date.now();
+    if (ev.touches && ev.touches.length > 1) return;   // 2 ngón: để yên
+    down(ev);
+  }, { passive: false });
+  el.addEventListener("touchend", (ev) => { lastTouch = Date.now(); up(ev); }, { passive: false });
+  el.addEventListener("touchcancel", (ev) => { lastTouch = Date.now(); up(ev); }, { passive: false });
+
+  /* Chuột / bút (máy tính). Bỏ qua pointer event do chính cảm ứng sinh ra. */
+  el.addEventListener("pointerdown", (ev) => {
+    if (ev.pointerType === "touch" || isTouchEcho()) return;
+    if (el.setPointerCapture) { try { el.setPointerCapture(ev.pointerId); } catch (_) {} }
+    down(ev);
+  });
+  el.addEventListener("pointerup", (ev) => { if (ev.pointerType === "touch" || isTouchEcho()) return; up(ev); });
+  el.addEventListener("pointercancel", (ev) => { if (ev.pointerType === "touch" || isTouchEcho()) return; up(ev); });
+  el.addEventListener("lostpointercapture", (ev) => { if (ev.pointerType === "touch" || isTouchEcho()) return; up(ev); });
+  el.addEventListener("pointerleave", (ev) => { if (ev.pointerType === "mouse" && ev.buttons) up(ev); });
+  el.addEventListener("contextmenu", (ev) => ev.preventDefault());
+  el.addEventListener("dragstart", (ev) => ev.preventDefault());
+}
+
+/* Nếu con trỏ/finger được nhả ở ngoài phím (hoặc app mất focus) thì vẫn nhả. */
+["pointerup", "pointercancel", "touchend", "touchcancel", "blur", "visibilitychange"].forEach((evName) => {
+  window.addEventListener(evName, () => { if (heldItem) forceRelease(); }, true);
+});
+
+/* ---------------- vòng chạy ---------------- */
+let lastT = 0, fps = 0, frames = 0;
+
+function tick(ts) {
+  if (!running || !session) return;
+  const phase = session.step(15000);
+  drawLcd(session.render());
+  if (phase === PHASE.STALLED) {
+    stopLoop();
+    log("CPU dừng ở 0x" + session.status().addr.toString(16).toUpperCase() + " — thử bấm ON.");
+    return;
+  }
+  frames++;
+  if (lastT && ts - lastT > 480) {
+    fps = Math.round((frames * 1000) / (ts - lastT));
+    frames = 0; lastT = ts;
+    updateStats();
+  } else if (!lastT) lastT = ts;
+  rafId = requestAnimationFrame(tick);
+}
+
+function startLoop() {
+  if (running || !session) return;
+  running = true;
+  lastT = 0; frames = 0;
+  rafId = requestAnimationFrame(tick);
+}
+
+function stopLoop() {
+  running = false;
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = 0;
+}
+
+function updateStats() {
+  if (!session) return;
+  const st = session.status();
+  $("stPc").textContent = "0x" + st.addr.toString(16).toUpperCase().padStart(5, "0");
+  $("stSp").textContent = "0x" + st.sp.toString(16).toUpperCase().padStart(4, "0");
+  $("stCyc").textContent = Math.round(st.cycles).toLocaleString("vi-VN");
+  $("stSpeed").textContent = running ? fps + " fps" : "dừng";
+  const nm = session.modelName().replace("Casio ", "");
+  $("stModel").textContent = nm;
+  const sr = $("stRom"), sl = $("stLcd");
+  if (sr) sr.textContent = (session.rom ? Math.round(session.rom.length / 1024) + " KB" : "—");
+  if (sl) sl.textContent = session.lcd ? session.lcd.width + "×" + session.lcd.height : "—";
+  const t = $("barTitle"); if (t) t.textContent = nm;
+  const g = $("drTag"); if (g) g.textContent = nm;
+}
+
+/* ---------------- nhớ ROM giữa các lần mở (IndexedDB) ---------------- */
+const ROMDB = (() => {
+  let dbp = null;
+  function open() {
+    if (!dbp) dbp = new Promise((res, rej) => {
+      const r = indexedDB.open("casio-fx580", 1);
+      r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains("rom")) r.result.createObjectStore("rom"); };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    return dbp;
+  }
+  const done = (tx) => new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); });
+  return {
+    async save(buf) {
+      try { const db = await open(); const tx = db.transaction("rom", "readwrite"); tx.objectStore("rom").put(buf, "last"); await done(tx); }
+      catch (e) { /* WKWebView custom scheme có thể chặn IndexedDB */ }
+    },
+    async load() {
+      try {
+        const db = await open();
+        const db2 = await new Promise((res, rej) => {
+          const q = db.transaction("rom", "readonly").objectStore("rom").get("last");
+          q.onsuccess = () => res(q.result || null); q.onerror = () => rej(q.error);
+        });
+        return db2 ? new Uint8Array(db2) : null;
+      } catch (e) { return null; }
+    },
+    async clear() {
+      try { const db = await open(); const tx = db.transaction("rom", "readwrite"); tx.objectStore("rom").delete("last"); await done(tx); } catch (e) {}
+    },
+  };
+})();
+
+/* ---------------- khởi động máy ---------------- */
+function stripMacBinary(bytes) {
+  // Header MacBinary 128 byte: byte0=0, độ dài data fork ở offset 83..86
+  if (bytes.length > 128 && bytes[0] === 0 && bytes[1] <= 1) {
+    const len = (bytes[83] << 24) | (bytes[84] << 16) | (bytes[85] << 8) | bytes[86];
+    if (len > 0 && len + 128 <= bytes.length) return { bytes: bytes.subarray(128, 128 + len), stripped: true };
+  }
+  return { bytes, stripped: false };
+}
+
+/* ---------------- nhận diện model từ ROM ---------------- */
+/* Chỉ hai dòng máy được hỗ trợ: fx-580VN X (CY-298A) và fx-880VN X (880BTG).
+   Cách nhận: đọc mã "CY-###" in trong ROM; nếu không thấy thì boot thử từng
+   model và chọn model cho ra màn hình LCD có nhiều điểm sáng nhất. */
+const MODEL_INFO = {
+  fx580vnx: { name: "fx-580VN X", code: "CY-298A", face: "./face.png", faceOfficial: true },
+  fx880btg: { name: "fx-880VN X", code: "EY-023B", face: "./face-880.png", faceOfficial: true },
+};
+
+function romCode(rom) {
+  const tail = rom.subarray(Math.max(0, rom.length - 0x4000));
+  let txt = "";
+  for (let i = 0; i < tail.length; i++) txt += String.fromCharCode(tail[i]);
+  const m = txt.match(/(?:CY|EY)-[0-9]{3}[A-Z]?/);
+  return m ? m[0] : "";
+}
+
+function lcdScore(sess) {
+  try {
+    const px = sess.render();
+    let lit = 0;
+    for (let i = 0; i < px.length; i++) if (px[i]) lit++;   // render() trả 0/1 cho từng điểm
+    return lit;
+  } catch (_) { return 0; }
+}
+
+async function detectModel(rom) {
+  const code = romCode(rom);
+  // Mã in trong ROM là dấu hiệu chắc chắn nhất: fx-580VN X = CY-298A.
+  let guess = "";
+  if (/^CY-298/i.test(code)) guess = "fx580vnx";
+  else if (/^CY-3\d\d/i.test(code)) guess = "fx880btg";
+  else if (/^EY-\d/i.test(code)) guess = "fx880btg";      // fx-880BTG: EY-023B …
+  else if (/^CY-2\d\d/i.test(code)) guess = "fx580vnx";
+
+  const order = [];
+  if (guess) order.push(guess);
+  for (const id of ["fx580vnx", "fx880btg"]) if (!order.includes(id)) order.push(id);
+
+  let best = null;
+  for (const id of order) {
+    try {
+      const sess = await createEmu(rom, id);
+      sess.reset();
+      sess.boot(2000000, 250000);
+      const score = lcdScore(sess);
+      log("Thử " + id + ": LCD " + score + " điểm sáng.");
+      if (!best || score > best.score) best = { id, session: sess, score, code };
+      if (guess && id === guess) break;        // đúng mã máy -> chốt luôn
+      if (!guess && score > 40) break;         // không có mã: chọn model hiện rõ màn hình
+    } catch (err) {
+      log("Thử " + id + " lỗi: " + err.message);
+    }
+  }
+  if (!best) return null;
+  if (!guess && best.score < 5) log("CẢNH BÁO: không đọc được mã máy, màn hình gần như trống.");
+  return best;
+}
+
+async function bootWithRom(raw) {
+  if (booting) return;
+  booting = true;
+  stopLoop();
+  closeDrawer();
+  try {
+    const prep = stripMacBinary(raw);
+    const rom = prep.bytes;
+    $("stModel").textContent = "đang nạp…";
+    log("Nạp ROM " + rom.length.toLocaleString("vi-VN") + " byte" + (prep.stripped ? " (bỏ header MacBinary)" : "") + "…");
+
+    $("romInfo").innerHTML = "Đang nhận diện model…";
+    const hit = await detectModel(rom);
+    if (!hit) throw new Error("Không model nào boot được với ROM này (chỉ hỗ trợ fx-580VN X và fx-880VN X).");
+
+    session = hit.session;
+    drawLcd(session.render());
+
+    const info = MODEL_INFO[hit.id] || { name: session.modelName() };
+    applyModelUI(hit.id);
+    $("romInfo").innerHTML =
+      '<span class="ok">✓ ' + info.name + "</span> · ROM " + rom.length.toLocaleString("vi-VN") + " byte" +
+      (hit.code ? ' · mã <b>' + hit.code + "</b>" : "") +
+      (session.oddPcFixed ? ' · <span class="ok">core đã vá PC lẻ</span>' : ' · <span class="warn">core cũ</span>');
+    document.body.classList.add("has-rom");
+    $("barTitle").textContent = info.name;
+    $("drTag").textContent = info.name;
+    if (info.face && info.face !== "./face.png") $("calc").style.backgroundImage = 'url("' + info.face + '")';
+    log("Nhận diện: " + info.name + " (" + hit.id + ")" + (hit.code ? " — " + hit.code : "") + ".");
+    if (!info.faceOfficial) {
+      setHint("Chưa có ảnh mặt máy " + info.name + " — đang dùng tạm mặt 580VN X, bố cục phím giữ nguyên.");
+    } else {
+      setHint("");
+    }
+
+    $("btnMenu").classList.remove("pulse");
+    startLoop();
+    updateStats();
+    ROMDB.save(raw);
+  } catch (err) {
+    $("stModel").textContent = "lỗi";
+    log("Lỗi ROM: " + err.message);
+    setHint('<span style="color:#b91c1c">ROM không dùng được — bấm ☰ xem nhật ký</span>');
+  } finally {
+    booting = false;
+  }
+}
+
+function powerCycle() {
+  if (!session) { log("Chưa nạp ROM."); return; }
+  stopLoop();
+  session.reset();
+  session.boot(2000000, 250000);
+  drawLcd(session.render());
+  startLoop();
+  updateStats();
+  log("ON — khởi động lại firmware.");
+}
+
+/* ---------------- nạp file ---------------- */
+$("romFile").addEventListener("change", async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const buf = new Uint8Array(await f.arrayBuffer());
+  e.target.value = "";
+  await bootWithRom(buf);
+});
+
+/* ---------------- launcher ---------------- */
+const PAYLOAD_ORG = 0xE9E0;    // nơi launcher PDF copy payload (xem runner.js)
+const PAYLOAD_MAX = 0x3FE;     // 1022 byte
+
+function payloadFromRam() {
+  if (!session) return null;
+  let end = PAYLOAD_MAX;
+  while (end > 0 && session.peek(PAYLOAD_ORG + end - 1) === 0) end--;
+  if (!end) return null;
+  const bytes = new Uint8Array(end);
+  for (let i = 0; i < end; i++) bytes[i] = session.peek(PAYLOAD_ORG + i);
+  return bytes;
+}
+
+function runLauncher() {
+  if (!session) { log("Chưa nạp ROM — bấm ☰ → Nạp rom.bin."); openDrawer(); return; }
+  const bytes = payloadFromRam();
+  if (!bytes) {
+    log("RAM 0xE9E0 đang trống — dùng “Chỉnh sửa RAM” để nạp payload trước.");
+    openDrawer();
+    return;
+  }
+  const wasRunning = running;
+  stopLoop();
+  try {
+    log("Chạy launcher: payload " + bytes.length + " byte @0xE9E0, launcher → 0xD180, giữ phím = …");
+    const res = session.launch(bytes);
+    log(res.launched
+      ? "Launcher chạy ✓ (D139=" + res.d139 + ")."
+      : "Launcher KHÔNG chạy (D139=" + res.d139 + "). Kiểm tra ROM đúng fx-580VN X CY-298A?");
+    if (res.launched || wasRunning) startLoop();
+    updateStats();
+  } catch (err) {
+    log("Lỗi launcher: " + err.message);
+    if (wasRunning) startLoop();
+  }
+}
+
+$("btnLauncher").addEventListener("click", () => { runLauncher(); });
+
+/* Dán hex payload -> ghi thẳng vào RAM 0xE9E0 (không cần mở bảng RAM). */
+const payloadHex = $("payloadHex");
+function writePayloadHex(quiet) {
+  if (!session) { log("Chưa nạp ROM — bấm ☰ → Nạp rom.bin trước."); return 0; }
+  const txt = (payloadHex.value || "").trim();
+  if (!txt) { if (!quiet) log("Chưa dán hex payload."); return 0; }
+  const bytes = parseHex(txt);
+  if (!bytes.length) { if (!quiet) log("Hex không hợp lệ — cần các cặp 0-9 A-F."); return 0; }
+  const n = Math.min(bytes.length, PAYLOAD_MAX);
+  for (let i = 0; i < n; i++) session.emu.poke_data((PAYLOAD_ORG + i) & 0xffff, bytes[i] & 0xff);
+  for (let i = n; i < PAYLOAD_MAX; i++) session.emu.poke_data((PAYLOAD_ORG + i) & 0xffff, 0x00);
+  if (!running) drawLcd(session.render());
+  if (!quiet) {
+    log("Đã ghi " + n + " byte vào RAM 0xE9E0" + (bytes.length > n ? " (cắt bớt, tối đa " + PAYLOAD_MAX + " byte)" : "") + ".");
+  }
+  return n;
+}
+$("payloadWrite").addEventListener("click", () => {
+  if (writePayloadHex()) ramReadAt(PAYLOAD_ORG);
+});
+$("payloadRun").addEventListener("click", () => {
+  if (writePayloadHex()) runLauncher();
+});
+
+/* ---------------- chỉnh sửa RAM ---------------- */
+const ramAddr = $("ramAddr"), ramHex = $("ramHex");
+let ramCursor = PAYLOAD_ORG;
+
+function hex4(n) { return (n & 0xffff).toString(16).toUpperCase().padStart(4, "0"); }
+
+function ramReadAt(addr) {
+  if (!session) { log("Chưa nạp ROM."); return; }
+  ramCursor = addr & 0xffff;
+  ramAddr.value = hex4(ramCursor);
+  const out = [];
+  for (let i = 0; i < 32; i++) out.push(session.peek(ramCursor + i).toString(16).padStart(2, "0"));
+  ramHex.value = out.join(" ");
+  log("Đọc RAM " + hex4(ramCursor) + " (“" + out.slice(0, 8).join(" ") + " …”).");
+}
+
+function ramWriteAt(addr, text) {
+  if (!session) { log("Chưa nạp ROM."); return; }
+  const bytes = (text.match(/[0-9a-fA-F]{1,2}/g) || []).map((x) => parseInt(x, 16));
+  if (!bytes.length) { log("Không có byte hex nào để ghi."); return; }
+  let n = 0;
+  while (n < bytes.length && n < 0x400) {
+    session.emu.poke_data((addr + n) & 0xffff, bytes[n] & 0xff);
+    n++;
+  }
+  log("Đã ghi " + n + " byte vào RAM " + hex4(addr) + ".");
+  if (!running) drawLcd(session.render());
+}
+
+/* ---------- popup Nạp RAM / Launcher ---------- */
+function openRamPop() {
+  document.body.classList.add("ram-open");
+  $("ramPop").setAttribute("aria-hidden", "false");
+  if (session) ramReadAt(ramCursor);
+}
+function closeRamPop() {
+  document.body.classList.remove("ram-open");
+  $("ramPop").setAttribute("aria-hidden", "true");
+}
+$("popClose").addEventListener("click", closeRamPop);
+$("ramScrim").addEventListener("click", closeRamPop);
+
+$("ramRead").addEventListener("click", () => {
+  const v = parseInt((ramAddr.value || "").replace(/^0x/i, ""), 16);
+  if (Number.isNaN(v)) return log("Địa chỉ không hợp lệ (hex).");
+  ramReadAt(v);
+});
+$("ramPrev").addEventListener("click", () => ramReadAt(ramCursor - 32));
+$("ramNext").addEventListener("click", () => ramReadAt(ramCursor + 32));
+$("ramSample").addEventListener("click", () => {
+  if (!session) { log("Chưa nạp ROM — bấm ☰ → Nạp rom.bin trước."); return; }
+  const bytes = parseHex(SAMPLE_HEX);
+  ramWriteAt(PAYLOAD_ORG, Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join(" "));
+  ramReadAt(PAYLOAD_ORG);
+  log("Đã nạp payload mẫu " + bytes.length + " byte vào 0xE9E0 — bấm Launcher để chạy.");
+});
+
+$("ramWrite").addEventListener("click", () => {
+  const v = parseInt((ramAddr.value || "").replace(/^0x/i, ""), 16);
+  if (Number.isNaN(v)) return log("Địa chỉ không hợp lệ (hex).");
+  ramWriteAt(v, ramHex.value);
+});
+
+/* ---------------- drawer ---------------- */
+/* Gõ hex trên iPhone: bàn phím ảo che mất ô nhập -> cuộn ô vào giữa. */
+document.addEventListener("focusin", (e) => {
+  const t = e.target;
+  if (!t || (t.tagName !== "INPUT" && t.tagName !== "TEXTAREA")) return;
+  setTimeout(() => { try { t.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (_) { try { t.scrollIntoView(); } catch (_) {} } }, 260);
+});
+
+const drawer = $("drawer");
+function openDrawer() {
+  document.body.classList.add("drawer-open");
+  drawer.setAttribute("aria-hidden", "false");
+  $("btnMenu").setAttribute("aria-expanded", "true");
+}
+function closeDrawer() {
+  document.body.classList.remove("drawer-open");
+  drawer.setAttribute("aria-hidden", "true");
+  $("btnMenu").setAttribute("aria-expanded", "false");
+}
+/* Thanh tính năng dưới: gọi lại đúng các nút đã có trong drawer. */
+(function wireBars() {
+  const on = (id, fn) => { const b = $(id); if (b) b.addEventListener("click", fn); };
+  on("barRom", () => showBootView());
+  on("barRam", () => openRamPop());
+  on("barOn", () => { if (session) powerCycle(); else showBootView(); });
+})();
+
+$("btnMenu").addEventListener("click", () => {
+  document.body.classList.contains("drawer-open") ? closeDrawer() : openDrawer();
+});
+$("drClose").addEventListener("click", closeDrawer);
+$("scrim").addEventListener("click", closeDrawer);
+window.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { closeDrawer(); closeRamPop(); closeProbe(); } });
+// vuốt sang trái để đóng
+let touchX = null;
+drawer.addEventListener("touchstart", (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+drawer.addEventListener("touchend", (e) => {
+  if (touchX !== null && e.changedTouches[0].clientX - touchX < -50) closeDrawer();
+  touchX = null;
+}, { passive: true });
+
+/* Nút ROM trên thanh dưới: quay lại màn nạp ROM. */
+function showBootView() {
+  document.body.classList.remove("has-rom");
+  if (session) { stopLoop(); }
+  setHint("");
+}
+
+/* ---------------- bàn phím máy tính ---------------- */
+const PC_KEYS = {
+  ArrowUp: "18,0", ArrowDown: "18,4", ArrowLeft: "14,2", ArrowRight: "25,2",
+  Enter: "32,25", "=": "32,25", Escape: "32,16", Backspace: "25,16", Delete: "25,16",
+  "+": "25,22", "-": "32,22", "*": "25,19", "/": "32,19", ".": "11,25", ",": "11,25",
+};
+const DIGIT_ID = {
+  "7":"4,16", "8":"11,16", "9":"18,16",
+  "4":"4,19", "5":"11,19", "6":"18,19",
+  "1":"4,22", "2":"11,22", "3":"18,22",
+  "0":"4,25",
+};
+window.addEventListener("keydown", (ev) => {
+  if (ev.repeat || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  if (document.body.classList.contains("drawer-open")) return;
+  const id = PC_KEYS[ev.key] || DIGIT_ID[ev.key];
+  if (!id) return;
+  const k = keyByCoord.get(id);
+  if (!k) return;
+  ev.preventDefault();
+  if (heldItem && heldEl === k.el) return;
+  k.el.classList.add("down");
+  pressKey(k, k.el);
+});
+window.addEventListener("keyup", (ev) => {
+  const id = PC_KEYS[ev.key] || DIGIT_ID[ev.key];
+  if (id && heldEl === (keyByCoord.get(id) || {}).el) forceRelease();
+});
+
+/* ---------------- WASM 4 chỗ ---------------- */
+function loadWasmBinary(url) {
+  return new Promise((resolve, reject) => {
+    try {
+      const xhr = new XMLHttpRequest();
+      xhr.open("GET", url, true);
+      xhr.responseType = "arraybuffer";
+      xhr.onload = () => {
+        if (xhr.status === 200 || (xhr.status === 0 && xhr.response)) resolve(new Uint8Array(xhr.response));
+        else reject(new Error("HTTP " + xhr.status));
+      };
+      xhr.onerror = () => reject(new Error("không đọc được " + url));
+      xhr.send();
+    } catch (e) { reject(e); }
+  });
+}
+
+async function bootWasm() {
+  try {
+    const bytes = await loadWasmBinary("./emu/pkg/casio_emu_web_bg.wasm");
+    await initEmu({ wasm: bytes });
+  } catch (e) {
+    await initEmu();
+  }
+  const keys = await loadKeys();
+  KEY_TABLE = keys;
+  buildKeys(keys);
+  log("Emulator nX-U8/100 sẵn sàng · " + keys.length + " phím.");
+  window.__casioReady = true;
+}
+
+/* Co giãn máy theo đúng chỗ trống thật của màn hình.
+   Tính bằng JS (không dựa vào svh) để iPhone/iPad/desktop đều vừa khít,
+   không bao giờ bị cắt hàng phím cuối (phím "="). */
+function fit() {
+  // Kích thước do CSS quyết (--dw). Ở đây chỉ đồng bộ lại --w/--u theo đúng
+  // bề ngang đã render, phòng trường hợp thanh công cụ của trình duyệt đổi
+  // chiều cao làm dvh cũ đi vài px.
+  const calc = $("calc"), keys = $("keys");
+  if (!calc) return;
+  const w = calc.getBoundingClientRect().width;
+  if (!w) return;
+  calc.style.setProperty("--w", w + "px");
+  if (keys && keys.clientWidth) keys.style.setProperty("--u", (keys.clientWidth / 43) + "px");
+}
+/* Khung hình cố định (--vw/--vh) tính từ layout viewport.
+   Bàn phím ảo chỉ làm NHỎ visual viewport, không được phép ép cái máy tính
+   lại (trước đây gõ hex trong bảng RAM là cả màn hình bị bóp, thanh trên
+   trượt mất). Khi phát hiện bàn phím đang mở thì giữ nguyên khung cũ. */
+function lockViewport() {
+  const vv = window.visualViewport;
+  const kbOpen = !!vv && (window.innerHeight - vv.height > 120 || vv.height < window.innerHeight * 0.75);
+  if (kbOpen) return;
+  const w = Math.round(window.innerWidth), h = Math.round(window.innerHeight);
+  if (!w || !h) return;
+  document.documentElement.style.setProperty("--vw", w + "px");
+  document.documentElement.style.setProperty("--vh", h + "px");
+}
+
+function fitAll() { lockViewport(); fit(); }
+
+fitAll();
+requestAnimationFrame(fitAll);
+setTimeout(fitAll, 120);
+setTimeout(fitAll, 600);
+window.addEventListener("resize", fitAll);
+window.addEventListener("orientationchange", () => { setTimeout(fitAll, 60); setTimeout(fitAll, 320); });
+if (window.visualViewport) window.visualViewport.addEventListener("resize", lockViewport);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setTimeout(fit, 30)).catch(() => {});
+
+drawLcd(new Uint8Array(LW * LH));
+$("stModel").textContent = "chưa nạp ROM";
+$("btnMenu").classList.add("pulse");   // nhấp nháy khi chưa có ROM
+
+/* Dang ky service worker de cai PWA tu play.html van chay offline duoc.
+   (Truoc day chi index.html dang ky, nen mo thang play.html thi khong co SW —
+   va SW cu con phuc vu play.html ban cu tu cache.) */
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
+
+/* Splash: logo hiện ~0,8 s rồi mờ dần, sau đó mới tới màn nạp ROM. */
+const splashStart = Date.now();
+function hideSplash() {
+  const wait = Math.max(0, 900 - (Date.now() - splashStart));
+  setTimeout(() => { const sp = $("splash"); if (sp) sp.classList.add("gone"); }, wait);
+}
+
+bootWasm().then(async () => {
+  const saved = await ROMDB.load();
+  if (saved && saved.length >= 0x10000) {
+    log("Tự nạp lại ROM đã lưu (" + saved.length.toLocaleString("vi-VN") + " byte)…");
+    await bootWithRom(saved);
+  }
+  hideSplash();
+}).catch((err) => {
+  log("Không khởi tạo được WASM: " + err.message);
+  setHint('<span style="color:#b91c1c">Không tải được emulator — mở qua http(s):// hoặc bản IPA</span>');
+  hideSplash();
+});
+</script>
+</body>
+</html>

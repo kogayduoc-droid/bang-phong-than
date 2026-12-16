@@ -1,0 +1,5 @@
+# công cụ / cache khi phát triển (không commit)
+.cache/
+node_modules/
+.DS_Store
+.ci/

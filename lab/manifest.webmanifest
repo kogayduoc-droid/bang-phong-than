@@ -1,0 +1,16 @@
+{
+  "name": "CASIO fx-580VN X — CLASSWIZ",
+  "short_name": "fx-580VN X",
+  "description": "Giả lập CASIO fx-580VN X: giao diện giống máy thật, nạp ROM của bạn, bấm phím như máy thật và chạy game RAM.",
+  "start_url": "./play.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#e9edf2",
+  "theme_color": "#e8ebef",
+  "lang": "vi",
+  "icons": [
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

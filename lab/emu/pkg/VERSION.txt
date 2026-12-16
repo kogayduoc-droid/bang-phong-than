@@ -1,0 +1,7 @@
+casio-emu-rs (nX-U8/100 core) — WebAssembly build
+source  : https://github.com/devilAPI/casio-emu-rs
+commit  : f6b260dc3f7093722aa94af3eed1a644b488abaf
+built   : 2026-12-14T15:54:55Z
+license : GPL-3.0-or-later
+patch   : poke/peek/poke_block/set_pc/get_pc/ram_base/ram_size/load_ram/has_odd_pc_mask + odd-PC fetch mask (cpu.rs)
+files   : VERSION.txt casio_emu_web.d.ts casio_emu_web.js casio_emu_web_bg.wasm casio_emu_web_bg.wasm.d.ts 
