@@ -145,7 +145,7 @@ du -sh "$APP"
 
 # ghi thông tin phiên bản
 {
-  echo "CasioEmu.ipa — CASIO EMU (WKWebView + casio-emu-rs WASM)"
+  echo "CasioEmu.ipa — CASIO EMU (WKWebView + CasioEmuMsvc/casio-emu-rs WASM)"
   echo "built     : $(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo "version   : $VERSION ($BUILD_NUMBER)"
   echo "bundle id : $BUNDLE_ID"
