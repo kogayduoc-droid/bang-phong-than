@@ -10,6 +10,11 @@
 name: build-cem-core
 
 on:
+  # Đẩy file .cem-build-trigger là chạy (workflow mới chỉ dispatch được khi đã
+  # có trên nhánh mặc định, nên dùng push trigger cho nhánh đang làm việc).
+  push:
+    paths:
+      - ".cem-build-trigger"
   workflow_dispatch:
     inputs:
       ref:
@@ -33,6 +38,7 @@ jobs:
       - name: Clone CasioEmuMsvc + submodules
         run: |
           ref="${{ github.event.inputs.ref }}"
+          ref="${ref:-stable}"
           git clone --depth 1 --branch "${ref:-stable}" \
             --recurse-submodules --shallow-submodules \
             https://github.com/telecomadm1145/CasioEmuMsvc.git "$RUNNER_TEMP/cem"
