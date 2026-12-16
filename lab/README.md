@@ -350,3 +350,20 @@ Cách nối: `lab/emu/cem/adapter.js` bọc lõi WASM thành đúng API cũ
 File lõi nằm ở `lab/emu/cem/` (`CasioEmuCore.js/.wasm/.data`, ~3,4 MB, do
 workflow `.github/workflows/build-cem-core.yml` dựng từ commit ghim trong
 `VERSION.txt`) và được nhúng vào .ipa cùng `lab/`.
+
+### Kiểm chứng lõi mượt trên fx-580VN X (2026-12-16)
+
+```
+CASIO_ROM_580=/tmp/rom580.bin node lab/emu/cem/demo580.mjs
+```
+
+Kết quả trên ROM `CY-298A` (`CY-298 A (BB26)`, khung 192×64 có hàng trạng thái):
+
+| Bước | Số điểm mực |
+|---|---|
+| boot | 42 |
+| 10 lần bấm phím `1` liền nhau (130 ms/phím) | 342 (= 42 + 10 × 30) |
+| `AC` | 42 (xoá sạch) |
+| gõ `12+34` rồi `=` | 297 — màn hình hiện **12+34** và kết quả **46** |
+
+Ảnh: `lab/proof/cem-580.png`. Test tự động: `node lab/emu/cem/adapter.test.mjs` (9/9).

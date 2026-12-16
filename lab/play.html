@@ -458,7 +458,7 @@
       <h3>Máy 880</h3>
       <div class="dr-row"><button class="btn wide" id="skinBtn">🖼️ Dùng mặt máy 880 với ROM 580</button></div>
       <div class="dr-row"><button class="btn wide" id="probeOpen">🔎 Dò mã phím 880</button></div>
-      <p class="dr-note">Lõi giả lập hiện chỉ chạy đúng fx-580VN X. Chọn “Dùng mặt máy 880 với ROM 580” để có giao diện 880 mà phím và phép tính vẫn chạy. Nút dò mã chỉ cần khi lõi chạy được ROM 880.</p>
+      <p class="dr-note">Mặt máy 880 chỉ là <b>giao diện</b>: ROM 580 vẫn là thứ đang chạy, phím dùng bảng mã 580 nên phép tính vẫn đúng. Nút dò mã dùng khi bạn muốn tự tìm mã phím 880.</p>
     </div>
 
     <div class="dr-sec">
@@ -1009,7 +1009,7 @@ function refreshCoreButtons() {
   b.classList.toggle("on", coreKind === "legacy");
   if (n) {
     n.textContent = coreKind === "cem"
-      ? "Đang dùng lõi mượt: phím ăn tự nhiên, chạy được cả fx-880BTG. Không đọc/ghi RAM nên không có launcher."
+      ? "Đang dùng lõi mượt: bấm phím tự nhiên, không khựng (đã kiểm chứng: 10 lần bấm = 10 ký tự, 12+34=46 trên ROM fx-580VN X). Không đọc/ghi RAM nên không có launcher."
       : "Đang dùng lõi cũ: có launcher/game RAM, nhưng CPU chạy theo từng bước nên dễ khựng khi bấm nhanh.";
   }
 }
