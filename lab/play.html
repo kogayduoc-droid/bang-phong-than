@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#eef1f5">
 <meta name="color-scheme" content="light">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -35,7 +35,8 @@
   }
 
   .stage{
-    position:fixed;inset:0;
+    position:fixed;left:0;top:0;
+    width:var(--vw,100vw);height:var(--vh,100%);
     display:flex;flex-direction:column;
     background:#3a3b3e;
   }
@@ -86,13 +87,15 @@
   .device{
     position:relative;
     width:min(
-      100vw,
-      calc((100dvh - var(--barh-top) - var(--barh-bot)
+      var(--vw,100vw),
+      calc((var(--vh,100dvh) - var(--barh-top) - var(--barh-bot)
                 - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 0.59312)
     );
     aspect-ratio:828 / 1396;
     background:#4d4d4d url("./face.png") no-repeat center top;
     background-size:100% 100%;
+    -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+    touch-action:none;
   }
 
   /* LCD sống: đúng ô xanh trong ảnh */
@@ -144,6 +147,7 @@
     font:13px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
     text-align:center;padding:0 6px;
   }
+  .dr-lbl{display:block;margin:10px 0 5px;font-size:12.5px;font-weight:600;color:#aab3bf}
   .dr-hex{
     width:100%;margin-top:8px;border-radius:9px;resize:vertical;
     border:1px solid rgba(255,255,255,.16);background:#0d1117;color:#e6edf3;
@@ -306,6 +310,16 @@
         <button class="btn" id="btnRam">🧠 Chỉnh sửa RAM</button>
       </div>
       <p class="dr-note" id="launcherInfo">Chạy payload đang có trong RAM tại <b>0xE9E0</b> (giữ phím <b>=</b> để firmware nhảy vào).</p>
+
+      <label class="dr-lbl" for="payloadHex">Dán hex payload vào đây (tối đa 1022 byte)</label>
+      <textarea class="dr-hex" id="payloadHex" rows="3" spellcheck="false"
+                autocapitalize="off" autocomplete="off" autocorrect="off"
+                placeholder="3E 01 5B A8 …  (dán cách dấu cách hoặc viết liền 3E015BA8…)"></textarea>
+      <div class="dr-row">
+        <button class="btn primary" id="payloadWrite">Ghi hex → RAM 0xE9E0</button>
+        <button class="btn" id="payloadRun">Ghi &amp; chạy</button>
+      </div>
+      <p class="dr-note">Hex dán vào là <b>mã máy</b> của payload (mỗi byte 2 ký tự). Ghi xong bấm <b>Chạy launcher</b>, hoặc bấm thẳng <b>Ghi &amp; chạy</b>.</p>
 
       <div id="ramPanel" hidden>
         <div class="dr-row" style="margin-top:8px">
@@ -607,6 +621,7 @@ function pressKey(item, el) {
   heldItem = item; heldEl = el;
   pressCycles = session.status().cycles;
   session.press(item.ki, item.ko);
+  window.__pressCount = (window.__pressCount || 0) + 1;   // đếm để tự kiểm tra
   if ($("optVibe").checked && navigator.vibrate) { try { navigator.vibrate(8); } catch (_) {} }
 }
 
@@ -626,28 +641,46 @@ function forceRelease() {
 }
 
 function attach(el, item) {
+  let lastTouch = 0;
+  const isTouchEcho = () => Date.now() - lastTouch < 800;
   const down = (ev) => {
-    ev.preventDefault();
+    if (ev && ev.cancelable) ev.preventDefault();
     el.classList.add("down");
-    if (el.setPointerCapture) { try { el.setPointerCapture(ev.pointerId); } catch (_) {} }
     pressKey(item, el);
   };
   const up = (ev) => {
-    if (ev) ev.preventDefault();
+    if (ev && ev.cancelable) ev.preventDefault();
     if (heldEl !== el) return;
     forceRelease();
   };
-  el.addEventListener("pointerdown", down);
-  el.addEventListener("pointerup", up);
-  el.addEventListener("pointercancel", up);
-  el.addEventListener("lostpointercapture", up);
+
+  /* iOS: touchstart/touchend ăn NGAY. Trước đây chỉ dùng pointerdown thì
+     WKWebView còn chờ nhận diện double-tap (~300 ms) => bấm 2 lần liên tiếp
+     bị gộp thành 1 cử chỉ và chỉ nhận 1 phím, tay thấy "khựng". */
+  el.addEventListener("touchstart", (ev) => {
+    lastTouch = Date.now();
+    if (ev.touches && ev.touches.length > 1) return;   // 2 ngón: để yên
+    down(ev);
+  }, { passive: false });
+  el.addEventListener("touchend", (ev) => { lastTouch = Date.now(); up(ev); }, { passive: false });
+  el.addEventListener("touchcancel", (ev) => { lastTouch = Date.now(); up(ev); }, { passive: false });
+
+  /* Chuột / bút (máy tính). Bỏ qua pointer event do chính cảm ứng sinh ra. */
+  el.addEventListener("pointerdown", (ev) => {
+    if (ev.pointerType === "touch" || isTouchEcho()) return;
+    if (el.setPointerCapture) { try { el.setPointerCapture(ev.pointerId); } catch (_) {} }
+    down(ev);
+  });
+  el.addEventListener("pointerup", (ev) => { if (ev.pointerType === "touch" || isTouchEcho()) return; up(ev); });
+  el.addEventListener("pointercancel", (ev) => { if (ev.pointerType === "touch" || isTouchEcho()) return; up(ev); });
+  el.addEventListener("lostpointercapture", (ev) => { if (ev.pointerType === "touch" || isTouchEcho()) return; up(ev); });
   el.addEventListener("pointerleave", (ev) => { if (ev.pointerType === "mouse" && ev.buttons) up(ev); });
   el.addEventListener("contextmenu", (ev) => ev.preventDefault());
   el.addEventListener("dragstart", (ev) => ev.preventDefault());
 }
 
 /* Nếu con trỏ/finger được nhả ở ngoài phím (hoặc app mất focus) thì vẫn nhả. */
-["pointerup", "pointercancel", "blur", "visibilitychange"].forEach((evName) => {
+["pointerup", "pointercancel", "touchend", "touchcancel", "blur", "visibilitychange"].forEach((evName) => {
   window.addEventListener(evName, () => { if (heldItem) forceRelease(); }, true);
 });
 
@@ -764,7 +797,6 @@ async function bootWithRom(raw) {
     log("Firmware đã boot: " + session.modelName() + ", ROM " + rom.length + " B.");
 
     $("btnMenu").classList.remove("pulse");
-    updateGameInfo();
     startLoop();
     updateStats();
     ROMDB.save(raw);
@@ -837,6 +869,30 @@ function runLauncher() {
 
 $("btnLauncher").addEventListener("click", () => { runLauncher(); });
 
+/* Dán hex payload -> ghi thẳng vào RAM 0xE9E0 (không cần mở bảng RAM). */
+const payloadHex = $("payloadHex");
+function writePayloadHex(quiet) {
+  if (!session) { log("Chưa nạp ROM — bấm ☰ → Nạp rom.bin trước."); return 0; }
+  const txt = (payloadHex.value || "").trim();
+  if (!txt) { if (!quiet) log("Chưa dán hex payload."); return 0; }
+  const bytes = parseHex(txt);
+  if (!bytes.length) { if (!quiet) log("Hex không hợp lệ — cần các cặp 0-9 A-F."); return 0; }
+  const n = Math.min(bytes.length, PAYLOAD_MAX);
+  for (let i = 0; i < n; i++) session.emu.poke_data((PAYLOAD_ORG + i) & 0xffff, bytes[i] & 0xff);
+  for (let i = n; i < PAYLOAD_MAX; i++) session.emu.poke_data((PAYLOAD_ORG + i) & 0xffff, 0x00);
+  if (!running) drawLcd(session.render());
+  if (!quiet) {
+    log("Đã ghi " + n + " byte vào RAM 0xE9E0" + (bytes.length > n ? " (cắt bớt, tối đa " + PAYLOAD_MAX + " byte)" : "") + ".");
+  }
+  return n;
+}
+$("payloadWrite").addEventListener("click", () => {
+  if (writePayloadHex()) { if (!ramPanel.hidden) ramReadAt(PAYLOAD_ORG); }
+});
+$("payloadRun").addEventListener("click", () => {
+  if (writePayloadHex()) runLauncher();
+});
+
 /* ---------------- chỉnh sửa RAM ---------------- */
 const ramAddr = $("ramAddr"), ramHex = $("ramHex"), ramPanel = $("ramPanel");
 let ramCursor = PAYLOAD_ORG;
@@ -894,6 +950,13 @@ $("ramWrite").addEventListener("click", () => {
 });
 
 /* ---------------- drawer ---------------- */
+/* Gõ hex trên iPhone: bàn phím ảo che mất ô nhập -> cuộn ô vào giữa. */
+document.addEventListener("focusin", (e) => {
+  const t = e.target;
+  if (!t || (t.tagName !== "INPUT" && t.tagName !== "TEXTAREA")) return;
+  setTimeout(() => { try { t.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (_) { try { t.scrollIntoView(); } catch (_) {} } }, 260);
+});
+
 const drawer = $("drawer");
 function openDrawer() {
   document.body.classList.add("drawer-open");
@@ -1022,13 +1085,29 @@ function fit() {
   calc.style.setProperty("--w", w + "px");
   if (keys && keys.clientWidth) keys.style.setProperty("--u", (keys.clientWidth / 43) + "px");
 }
-fit();
-requestAnimationFrame(fit);
-setTimeout(fit, 120);
-setTimeout(fit, 600);
-window.addEventListener("resize", fit);
-window.addEventListener("orientationchange", () => { setTimeout(fit, 60); setTimeout(fit, 320); });
-if (window.visualViewport) window.visualViewport.addEventListener("resize", fit);
+/* Khung hình cố định (--vw/--vh) tính từ layout viewport.
+   Bàn phím ảo chỉ làm NHỎ visual viewport, không được phép ép cái máy tính
+   lại (trước đây gõ hex trong bảng RAM là cả màn hình bị bóp, thanh trên
+   trượt mất). Khi phát hiện bàn phím đang mở thì giữ nguyên khung cũ. */
+function lockViewport() {
+  const vv = window.visualViewport;
+  const kbOpen = !!vv && (window.innerHeight - vv.height > 120 || vv.height < window.innerHeight * 0.75);
+  if (kbOpen) return;
+  const w = Math.round(window.innerWidth), h = Math.round(window.innerHeight);
+  if (!w || !h) return;
+  document.documentElement.style.setProperty("--vw", w + "px");
+  document.documentElement.style.setProperty("--vh", h + "px");
+}
+
+function fitAll() { lockViewport(); fit(); }
+
+fitAll();
+requestAnimationFrame(fitAll);
+setTimeout(fitAll, 120);
+setTimeout(fitAll, 600);
+window.addEventListener("resize", fitAll);
+window.addEventListener("orientationchange", () => { setTimeout(fitAll, 60); setTimeout(fitAll, 320); });
+if (window.visualViewport) window.visualViewport.addEventListener("resize", lockViewport);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setTimeout(fit, 30)).catch(() => {});
 
 drawLcd(new Uint8Array(LW * LH));

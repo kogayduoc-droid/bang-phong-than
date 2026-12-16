@@ -194,6 +194,19 @@ Trên ảnh chỉ có hai lớp vô hình:
 - **Chỉnh sửa RAM** (`#btnRam`, thanh dưới "RAM"): đọc/ghi trực tiếp RAM bằng
   `emu.peek_data` / `emu.poke_data` — nhập địa chỉ hex, xem 32 byte, sửa rồi
   "Ghi vào RAM"; nút "Payload mẫu" nạp sẵn payload Flappy vào `0xE9E0`.
+- **Dán hex payload** (`#payloadHex` + `#payloadWrite` / `#payloadRun`): dán mã máy
+  (cách dấu cách `3E 01 5B` hoặc viết liền `3E015B`), ghi thẳng vào `0xE9E0`
+  (tối đa 1022 byte, phần dư bị xoá 0), rồi bấm "Chạy launcher" hoặc "Ghi & chạy".
+- **Bấm là ăn trên iOS**: phím nhận bằng `touchstart`/`touchend` (`{passive:false}`)
+  chứ không chỉ `pointerdown` — WKWebView trước đây còn chờ nhận diện double-tap
+  (~300 ms) nên bấm 2 lần liên tiếp bị gộp thành 1 cử chỉ; pointer chỉ dùng cho
+  chuột/bút. Viewport có `user-scalable=no` để tắt hẳn zoom.
+- **Không bị ép khung hình**: `--vw`/`--vh` do `lockViewport()` tính từ layout
+  viewport; khi bàn phím ảo mở (gõ hex) thì giữ nguyên khung cũ nên máy tính
+  không bị bóp lại, thanh trên/dưới không trượt mất; ô nhập đang gõ được
+  `scrollIntoView` vào giữa.
+- **Đã bỏ `updateGameInfo()`** (hàm của mục Game cũ) — nếu còn gọi thì sau khi nạp
+  ROM sẽ nhảy vào `catch`: model hiện "lỗi", vòng lặp không chạy, LCD đứng im.
 - Mục **Game** (nạp file .bin/.hex) đã bỏ theo yêu cầu.
 
 ## Chống màn hình trắng khi mở lại app
