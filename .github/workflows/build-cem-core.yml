@@ -45,6 +45,26 @@ jobs:
           cd "$RUNNER_TEMP/cem"
           git rev-parse HEAD | tee "$RUNNER_TEMP/cem-sha.txt"
 
+      - name: Vá giữ hàng trạng thái trong khung hình
+        run: |
+          # Bản gốc bỏ hàng 0 (hàng trạng thái DEG/RAD…) khi xuất frame cho web.
+          # App của mình hiển thị đúng 192x64 nên cần giữ nguyên hàng đó.
+          f="$RUNNER_TEMP/cem/CasioEmuMsvc/src/Web/core_api.cpp"
+          python3 - "$f" <<'PYEOF'
+          import sys, re, pathlib
+          p = pathlib.Path(sys.argv[1])
+          s = p.read_text()
+          before = s
+          s = s.replace(
+              "const int source_start_row = has_embedded_status_row ? 1 : 0;",
+              "const int source_start_row = 0; // app patch: giu hang trang thai (192x64)")
+          if s == before:
+              print("CANH BAO: khong tim thay dong source_start_row")
+          p.write_text(s)
+          print("da va core_api.cpp")
+          PYEOF
+          grep -n "source_start_row = " "$f"
+
       - name: Install build tools
         run: |
           sudo apt-get update
