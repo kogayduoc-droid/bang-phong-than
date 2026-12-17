@@ -74,6 +74,15 @@
   .bar.bottom .btn{height:36px;flex:1 1 0}
   .bar.bottom .btn + .btn{margin-left:8px}
   .bar .spacer{width:34px;flex:0 0 auto}
+  .corebadge{
+    flex:0 0 auto;height:30px;padding:0 9px;border-radius:15px;
+    border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);
+    color:#dfe4e9;font-size:11.5px;font-weight:700;letter-spacing:.01em;
+    display:flex;align-items:center;gap:4px;cursor:pointer;
+    -webkit-appearance:none;appearance:none;
+  }
+  .corebadge.cem{color:#9ff0b4;border-color:rgba(90,220,140,.42);background:rgba(60,200,120,.12)}
+  .corebadge.warn{color:#ffd08a;border-color:rgba(240,180,80,.42);background:rgba(230,160,60,.14)}
 
   /* ---------- vùng đặt máy ---------- */
   .screenarea{
@@ -363,7 +372,7 @@
       <span></span><span></span><span></span>
     </button>
     <span class="bar-title" id="barTitle">CASIO LAB</span>
-    <span class="spacer"></span>
+    <button class="corebadge" id="coreBadge" title="Lõi giả lập đang dùng">⚡ mượt</button>
   </header>
 
   <section class="bootview" id="bootview">
@@ -451,7 +460,9 @@
         <button class="btn" id="coreCem">⚡ Mượt (CasioEmuMsvc)</button>
         <button class="btn" id="coreLegacy">🧩 Cũ (có launcher)</button>
       </div>
+      <div class="dr-row"><button class="btn wide" id="coreTestBtn">🔍 Kiểm tra lõi mượt</button></div>
       <p class="dr-note" id="coreNote">—</p>
+      <p class="dr-note" id="coreTest">—</p>
     </div>
 
     <div class="dr-sec" id="probeRow">
@@ -534,10 +545,39 @@ import { createEmu, parseHex, PHASE, keys as loadKeys, initEmu } from "./emu/run
    "legacy" = lõi casio-emu-rs cũ: chạy theo từng bước từ JS, có poke/peek nên
               dùng được launcher/game RAM.
    Mặc định "cem" (mượt); tự lùi về "legacy" nếu file lõi không tải được. */
+const CORE_KEY = "casio.core", CORE_PICK_KEY = "casio.core.pick";
+let coreFail = "";       // lý do lõi mượt không chạy được (nếu có)
 let coreKind = (() => {
-  try { return localStorage.getItem("casio.core") || "cem"; } catch (_) { return "cem"; }
+  try {
+    const v = localStorage.getItem(CORE_KEY);
+    const picked = localStorage.getItem(CORE_PICK_KEY) === "1";
+    if (v === "cem") return "cem";
+    if (v === "legacy" && picked) return "legacy";     // người dùng tự chọn -> tôn trọng
+    // Bản trước tự ghi "legacy" mỗi khi lõi mượt trượt một lần, làm máy kẹt ở
+    // lõi cũ vĩnh viễn. Giá trị đó không phải do người dùng chọn -> bỏ đi.
+    if (v) { try { localStorage.removeItem(CORE_KEY); } catch (_) { /* bỏ */ } }
+    return "cem";
+  } catch (_) { return "cem"; }
 })();
 function legacyCore() { return coreKind === "legacy"; }
+
+/** Huy hiệu trên thanh tiêu đề: đang chạy lõi nào. */
+function refreshCoreBadge() {
+  const el = $("coreBadge");
+  if (!el) return;
+  el.classList.toggle("cem", coreKind === "cem");
+  el.classList.toggle("warn", coreKind !== "cem" && !!coreFail);
+  if (coreKind === "cem") {
+    el.textContent = "⚡ mượt";
+    el.title = "Lõi CasioEmuMsvc: bấm phím tự nhiên, không khựng.";
+  } else if (coreFail) {
+    el.textContent = "⚠ lõi cũ";
+    el.title = "Lõi mượt không chạy được (" + coreFail + "). Bấm để xem và thử lại.";
+  } else {
+    el.textContent = "🧩 cũ";
+    el.title = "Đang dùng lõi cũ (có launcher/đọc RAM). Bấm để đổi.";
+  }
+}
 
 async function newSession(rom, modelId) {
   if (coreKind === "cem") {
@@ -545,9 +585,11 @@ async function newSession(rom, modelId) {
       const m = await import("./emu/cem/adapter.js");
       return await m.createEmu(rom, modelId);
     } catch (err) {
-      coreKind = "legacy";
-      try { localStorage.setItem("casio.core", "legacy"); } catch (_) { /* bỏ */ }
-      log("Lõi mượt không dùng được (" + err.message + ") — chuyển sang lõi cũ.");
+      coreKind = "legacy";                       // chỉ phiên này, không ghi nhớ
+      coreFail = (err && err.message) ? err.message : String(err);
+      refreshCoreBadge();
+      if ($("coreTest")) $("coreTest").textContent = "Lõi mượt lỗi: " + coreFail;
+      log("Lõi mượt không dùng được (" + coreFail + ") — tạm dùng lõi cũ. Bấm “🔍 Kiểm tra lõi mượt” trong ngăn kéo để thử lại.");
     }
   }
   return await createEmu(rom, modelId);
@@ -1015,7 +1057,12 @@ function refreshCoreButtons() {
 }
 function setCore(kind) {
   coreKind = kind;
-  try { localStorage.setItem("casio.core", kind); } catch (_) { /* bỏ */ }
+  coreFail = "";
+  try {
+    localStorage.setItem("casio.core", kind);
+    localStorage.setItem("casio.core.pick", "1");
+  } catch (_) { /* bỏ */ }
+  refreshCoreBadge();
   refreshCoreButtons();
   log("Đổi lõi: " + (kind === "cem" ? "mượt (CasioEmuMsvc)" : "cũ (có launcher)") + " — nạp lại ROM để áp dụng.");
 }
@@ -1031,6 +1078,37 @@ $("skinBtn").addEventListener("click", () => {
 $("coreCem") && $("coreCem").addEventListener("click", () => setCore("cem"));
 $("coreLegacy") && $("coreLegacy").addEventListener("click", () => setCore("legacy"));
 refreshCoreButtons();
+refreshCoreBadge();
+
+window.__coreState = () => ({ coreKind, coreFail });   // để test tự kiểm tra
+
+$("coreBadge") && $("coreBadge").addEventListener("click", () => {
+  openDrawer();
+  const row = $("coreRow");
+  if (row && row.scrollIntoView) setTimeout(() => row.scrollIntoView({ block: "center", behavior: "smooth" }), 80);
+});
+
+/* Thử nạp lõi mượt ngay tại chỗ: biết chắc máy này chạy được hay không,
+   kèm lý do nếu hỏng (thay vì im lặng lùi về lõi cũ). */
+$("coreTestBtn") && $("coreTestBtn").addEventListener("click", async () => {
+  const out = $("coreTest");
+  const t0 = Date.now();
+  out.textContent = "Đang thử tải lõi mượt…";
+  try {
+    const m = await import("./emu/cem/adapter.js");
+    const mod = await m.loadCore();
+    const ms = Date.now() - t0;
+    const mem = mod && mod.HEAPU8 ? Math.round(mod.HEAPU8.length / 1048576) + " MB" : "";
+    coreFail = "";
+    refreshCoreBadge();
+    out.innerHTML = '<b class="ok">Lõi mượt chạy được</b> — ' + ms + " ms" + (mem ? ", bộ nhớ " + mem : "") +
+      (legacyCore() ? ". Bấm <b>⚡ Mượt (CasioEmuMsvc)</b> rồi nạp lại ROM để dùng lõi mới." : ".");
+  } catch (err) {
+    coreFail = (err && err.message) ? err.message : String(err);
+    refreshCoreBadge();
+    out.innerHTML = '<span class="warn">Lõi mượt lỗi: ' + coreFail + "</span>";
+  }
+});
 
 $("probeOpen").addEventListener("click", openProbe);
 $("probeClose").addEventListener("click", closeProbe);

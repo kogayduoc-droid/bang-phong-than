@@ -94,7 +94,12 @@ export async function loadCore(opts = {}) {
     if (!m || !m._casioemu_core_init_real_rom) throw new Error("module cem thiếu hàm core");
     return m;
   })();
-  MOD = await LOADING;
+  try {
+    MOD = await LOADING;
+  } catch (err) {
+    LOADING = null;          // lần sau thử lại được (đừng nhớ promise hỏng)
+    throw err;
+  }
   return MOD;
 }
 
