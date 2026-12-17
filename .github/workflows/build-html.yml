@@ -1,0 +1,65 @@
+# build-html.yml — dựng bản HTML MỘT FILE (nhúng 2 lõi WASM + ảnh) và gắn vào
+# release `web-latest` để tải trực tiếp trên điện thoại.
+#
+# Vì sao cần CI: sandbox/agent không tải file lên uploads.github.com được, còn
+# runner của GitHub thì được. Asset nhờ vậy luôn khớp với commit mới nhất.
+name: build-html
+
+on:
+  push:
+    paths:
+      - "lab/**"
+      - "tools/**"
+      - ".github/workflows/build-html.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  html:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Cài esbuild
+        run: npm install --prefix tools --no-audit --no-fund
+
+      - name: Dựng dist/casio-emu.html
+        run: npm run --prefix tools build:html
+
+      - name: Kiểm tra file dựng ra
+        run: |
+          set -e
+          f=dist/casio-emu.html
+          test -f "$f" || { echo "THIEU $f"; exit 1; }
+          for s in "CasioEmuCore.wasm" "__CEM_ASSETS" "data:image/png;base64" "coreBadge"; do
+            grep -q "$s" "$f" || { echo "THIEU $s trong file"; exit 1; }
+          done
+          echo "OK: $(du -h "$f" | cut -f1)"
+
+      - name: Gắn vào release web-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          TAG=web-latest
+          NOTES="CasioEmu.html — bản web MỘT FILE (mở bằng Safari/Chrome là chạy, không cần server).
+
+          Có sẵn trong file: giao diện, bàn phím, ảnh mặt máy 580/880, lõi mượt
+          CasioEmuMsvc (2,8 MB wasm) và lõi cũ casio-emu-rs.
+          App KHÔNG kèm ROM: mở app -> Nạp rom.bin (bản dump của bạn).
+          source: $GITHUB_SHA"
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/casio-emu.html --clobber
+            gh release edit "$TAG" --notes "$NOTES" --title "CASIO EMU — bản HTML một file"
+          else
+            gh release create "$TAG" dist/casio-emu.html \
+              --title "CASIO EMU — bản HTML một file" --notes "$NOTES"
+          fi
