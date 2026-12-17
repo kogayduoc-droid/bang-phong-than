@@ -7,3 +7,4 @@ dropbox/
 
 # bản dựng (phát hành qua release, không commit)
 dist/
+!dist/casio-emu.html
