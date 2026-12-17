@@ -539,6 +539,23 @@
 <script type="module">
 import { createEmu, parseHex, PHASE, keys as loadKeys, initEmu } from "./emu/runner.js";
 
+/* localStorage: trên file:// (opaque origin) Safari ném SecurityError, nên phải bọc.
+   Không dùng được thì giữ tạm trong bộ nhớ để app vẫn chạy bình thường. */
+const LS = (() => {
+  try {
+    localStorage.setItem("__t", "1");
+    localStorage.removeItem("__t");
+    return localStorage;
+  } catch (_) {
+    const mem = new Map();
+    return {
+      getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+      setItem: (k, v) => { mem.set(k, String(v)); },
+      removeItem: (k) => { mem.delete(k); },
+    };
+  }
+})();
+
 /* ---------------- chọn lõi giả lập ----------------
    "cem"    = lõi CasioEmuMsvc (WASM, chạy vòng lặp riêng theo đồng hồ thật):
               mượt, phím ăn tự nhiên, chạy được cả fx-880BTG.
@@ -679,23 +696,6 @@ const FACES = {
 };
 
 const $ = (id) => document.getElementById(id);
-
-/* localStorage: trên file:// (opaque origin) Safari ném SecurityError, nên phải bọc.
-   Nếu không dùng được thì giữ tạm trong bộ nhớ để app vẫn chạy bình thường. */
-const LS = (() => {
-  try {
-    LS.setItem("__t", "1");
-    LS.removeItem("__t");
-    return localStorage;
-  } catch (_) {
-    const mem = new Map();
-    return {
-      getItem: (k) => (mem.has(k) ? mem.get(k) : null),
-      setItem: (k, v) => { mem.set(k, String(v)); },
-      removeItem: (k) => { mem.delete(k); },
-    };
-  }
-})();
 const canvas = $("lcd");
 const ctx = canvas.getContext("2d", { alpha: false });
 const LW = canvas.width, LH = canvas.height;

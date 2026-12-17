@@ -367,3 +367,26 @@ Kết quả trên ROM `CY-298A` (`CY-298 A (BB26)`, khung 192×64 có hàng tr�
 | gõ `12+34` rồi `=` | 297 — màn hình hiện **12+34** và kết quả **46** |
 
 Ảnh: `lab/proof/cem-580.png`. Test tự động: `node lab/emu/cem/adapter.test.mjs` (9/9).
+
+## Bản HTML một file (không cần server, không cần IPA)
+
+```
+cd tools && npm install     # lần đầu (esbuild)
+cd tools && npm run build:html
+# -> dist/casio-emu.html  (~5 MB: JS đã gộp + ảnh mặt máy + 2 lõi WASM nhúng base64)
+```
+
+Mở file đó bằng Safari/Chrome là chạy; **không cần mạng, không cần server**.
+Bản này cũng được phát hành ở release `web-latest`.
+
+Điều kiện để chạy được như vậy (đã sửa trong repo):
+
+* Lõi web phải build **không pthread**: bản gốc dùng `-sUSE_PTHREADS=1` nên cần
+  `SharedArrayBuffer`, tức là trang phải có COOP/COEP — `file://`, GitHub Pages
+  và WKWebView đều không có, nên lõi im lặng không chạy. Workflow
+  `build-cem-core.yml` giờ vá `CMakeLists.txt` bỏ pthread (lõi web vốn không
+  dùng thread để tick).
+* Glue Emscripten mới **không đọc** `Module.wasmBinary` nữa → adapter đưa wasm
+  qua hook `instantiateWasm`, và `.data` qua `getPreloadedPackage` (phải trả
+  `ArrayBuffer`, không phải `Uint8Array`).
+* App bọc `localStorage` (Safari chặn ở `file://` → dùng bộ nhớ tạm).

@@ -82,13 +82,25 @@ export async function loadCore(opts = {}) {
     const wasmBytes = opts.wasmBinary || (embed && embed.wasm) || null;
     const dataBytes = opts.data || (embed && embed.data) || null;
     if (wasmBytes) {
-      arg.wasmBinary = wasmBytes;
+      // Bản emscripten này KHÔNG đọc Module.wasmBinary nữa (nó luôn gọi
+      // instantiateAsync(void 0, …)), nên phải đưa wasm qua hook instantiateWasm.
+      arg.wasmBinary = wasmBytes;                       // cho bản glue cũ
+      arg.instantiateWasm = (imports, success) => {
+        WebAssembly.instantiate(wasmBytes, imports)
+          .then((res) => success(res.instance, res.module))
+          .catch((err) => { console.error("[cem] instantiateWasm:", err); throw err; });
+        return {};                                      // chưa có exports ngay
+      };
     } else if (!isNode) {
       // WKWebView + scheme riêng không cho `fetch()`; XHR thì được (như lõi cũ).
       arg.wasmBinary = await xhrBinary(base + "CasioEmuCore.wasm");
     }
     if (dataBytes) {
-      arg.getPreloadedPackage = () => dataBytes;
+      // Glue kiểm tra `constructor.name === "ArrayBuffer"` -> phải trả ArrayBuffer.
+      const buf = dataBytes instanceof ArrayBuffer
+        ? dataBytes
+        : dataBytes.buffer.slice(dataBytes.byteOffset, dataBytes.byteOffset + dataBytes.byteLength);
+      arg.getPreloadedPackage = () => buf;
     } else if (!isNode) {
       // File .data (font GUI) — tải sẵn bằng XHR rồi đưa vào, khỏi phụ thuộc fetch.
       try {
@@ -189,6 +201,15 @@ export class Session {
   async boot(total = 0, chunk = 0) {
     this.start();
     await this.settle(2500);        // firmware 580/880 cần ~2 s đồng hồ thật để lên màn hình
+    // Máy chậm (điện thoại, lõi một luồng) có thể chưa vẽ xong: đợi tới khi LCD
+    // có nội dung thật, tối đa ~5 s nữa — tránh nhận sai model / màn hình trống.
+    for (let i = 0; i < 12; i++) {
+      const f = this.render();
+      let n = 0;
+      for (let k = 0; k < f.length; k++) if (f[k]) { n++; if (n > 5) break; }
+      if (n > 5) break;
+      await this.settle(400);
+    }
     this.booted = true;
     this.phase = "booted";
     return this.status().cycles;
