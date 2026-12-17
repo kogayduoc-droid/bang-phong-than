@@ -1,0 +1,12 @@
+{
+  "name": "casio-lab-tools",
+  "private": true,
+  "type": "module",
+  "description": "Dung ban HTML mot file cho app Casio Lab (nhung loi WASM + anh mat may).",
+  "scripts": {
+    "build:html": "node build-html.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.23.1"
+  }
+}

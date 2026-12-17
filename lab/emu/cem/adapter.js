@@ -55,10 +55,13 @@ export async function loadCore(opts = {}) {
   if (MOD) return MOD;
   if (LOADING) return LOADING;
   LOADING = (async () => {
-    const base = new URL("./", import.meta.url).href;
+    // Bản HTML một file gộp code thành IIFE -> không còn import.meta.url.
+    let base = "";
+    try { base = new URL(".", import.meta.url).href; } catch (_) { /* dùng tài nguyên nhúng sẵn */ }
     const isNode = typeof document === "undefined";
     const locateFile = opts.locateFile || ((p) => (isNode ? decodeURIComponent(new URL("./", import.meta.url).pathname) + p : base + p));
     let factory = globalThis.CasioEmuCoreModule;
+    if (!factory && !base) throw new Error("thiếu CasioEmuCoreModule (bản nhúng không có glue)");
     if (!factory) {
       await new Promise((resolve, reject) => {
         const s = document.createElement("script");
@@ -75,14 +78,17 @@ export async function loadCore(opts = {}) {
       print: (t) => console.log("[cem]", t),
       printErr: (t) => console.log("[cem]", t),
     };
-    if (opts.wasmBinary) {
-      arg.wasmBinary = opts.wasmBinary;
+    const embed = globalThis.__CEM_ASSETS || null;    // bản HTML một file: nhúng sẵn
+    const wasmBytes = opts.wasmBinary || (embed && embed.wasm) || null;
+    const dataBytes = opts.data || (embed && embed.data) || null;
+    if (wasmBytes) {
+      arg.wasmBinary = wasmBytes;
     } else if (!isNode) {
       // WKWebView + scheme riêng không cho `fetch()`; XHR thì được (như lõi cũ).
       arg.wasmBinary = await xhrBinary(base + "CasioEmuCore.wasm");
     }
-    if (opts.data) {
-      arg.getPreloadedPackage = () => opts.data;
+    if (dataBytes) {
+      arg.getPreloadedPackage = () => dataBytes;
     } else if (!isNode) {
       // File .data (font GUI) — tải sẵn bằng XHR rồi đưa vào, khỏi phụ thuộc fetch.
       try {

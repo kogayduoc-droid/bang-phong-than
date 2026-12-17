@@ -549,17 +549,28 @@ const CORE_KEY = "casio.core", CORE_PICK_KEY = "casio.core.pick";
 let coreFail = "";       // lý do lõi mượt không chạy được (nếu có)
 let coreKind = (() => {
   try {
-    const v = localStorage.getItem(CORE_KEY);
-    const picked = localStorage.getItem(CORE_PICK_KEY) === "1";
+    const v = LS.getItem(CORE_KEY);
+    const picked = LS.getItem(CORE_PICK_KEY) === "1";
     if (v === "cem") return "cem";
     if (v === "legacy" && picked) return "legacy";     // người dùng tự chọn -> tôn trọng
     // Bản trước tự ghi "legacy" mỗi khi lõi mượt trượt một lần, làm máy kẹt ở
     // lõi cũ vĩnh viễn. Giá trị đó không phải do người dùng chọn -> bỏ đi.
-    if (v) { try { localStorage.removeItem(CORE_KEY); } catch (_) { /* bỏ */ } }
+    if (v) { try { LS.removeItem(CORE_KEY); } catch (_) { /* bỏ */ } }
     return "cem";
   } catch (_) { return "cem"; }
 })();
 function legacyCore() { return coreKind === "legacy"; }
+
+/* Nạp module lõi mượt (một lần). Tách ra để test/kiểm tra gọi được trước khi nạp ROM. */
+let cemAdapterMod = null;
+async function getCemAdapter() {
+  if (!cemAdapterMod) {
+    cemAdapterMod = await import("./emu/cem/adapter.js");
+    window.__cemAdapter = cemAdapterMod;
+  }
+  return cemAdapterMod;
+}
+window.__getCemAdapter = getCemAdapter;
 
 /** Huy hiệu trên thanh tiêu đề: đang chạy lõi nào. */
 function refreshCoreBadge() {
@@ -582,7 +593,7 @@ function refreshCoreBadge() {
 async function newSession(rom, modelId) {
   if (coreKind === "cem") {
     try {
-      const m = await import("./emu/cem/adapter.js");
+      const m = await getCemAdapter();
       return await m.createEmu(rom, modelId);
     } catch (err) {
       coreKind = "legacy";                       // chỉ phiên này, không ghi nhớ
@@ -668,6 +679,23 @@ const FACES = {
 };
 
 const $ = (id) => document.getElementById(id);
+
+/* localStorage: trên file:// (opaque origin) Safari ném SecurityError, nên phải bọc.
+   Nếu không dùng được thì giữ tạm trong bộ nhớ để app vẫn chạy bình thường. */
+const LS = (() => {
+  try {
+    LS.setItem("__t", "1");
+    LS.removeItem("__t");
+    return localStorage;
+  } catch (_) {
+    const mem = new Map();
+    return {
+      getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+      setItem: (k, v) => { mem.set(k, String(v)); },
+      removeItem: (k) => { mem.delete(k); },
+    };
+  }
+})();
 const canvas = $("lcd");
 const ctx = canvas.getContext("2d", { alpha: false });
 const LW = canvas.width, LH = canvas.height;
@@ -963,7 +991,7 @@ function buildKeys880(realCore) {
 /* ---------------- học mã phím cho 880 (lưu trong localStorage) ---------------- */
 const LEARN_KEY = "casio.keymap.fx880btg";
 function loadLearned() {
-  try { return JSON.parse(localStorage.getItem(LEARN_KEY) || "{}"); } catch (_) { return {}; }
+  try { return JSON.parse(LS.getItem(LEARN_KEY) || "{}"); } catch (_) { return {}; }
 }
 function learnedKey(label) {
   const m = loadLearned();
@@ -972,7 +1000,7 @@ function learnedKey(label) {
 function saveLearned(label, ki, ko) {
   const m = loadLearned();
   m[label] = [ki, ko];
-  try { localStorage.setItem(LEARN_KEY, JSON.stringify(m)); } catch (_) {}
+  try { LS.setItem(LEARN_KEY, JSON.stringify(m)); } catch (_) {}
 }
 
 /* Các mã đem thử: tổ hợp (ki, ko) thường gặp của ma trận phím ClassWiz. */
@@ -1059,8 +1087,8 @@ function setCore(kind) {
   coreKind = kind;
   coreFail = "";
   try {
-    localStorage.setItem("casio.core", kind);
-    localStorage.setItem("casio.core.pick", "1");
+    LS.setItem("casio.core", kind);
+    LS.setItem("casio.core.pick", "1");
   } catch (_) { /* bỏ */ }
   refreshCoreBadge();
   refreshCoreButtons();
@@ -1069,7 +1097,7 @@ function setCore(kind) {
 
 $("skinBtn").addEventListener("click", () => {
   skin880 = !skin880;
-  try { localStorage.setItem("casio.skin880", skin880 ? "1" : "0"); } catch (e) { /* bo qua */ }
+  try { LS.setItem("casio.skin880", skin880 ? "1" : "0"); } catch (e) { /* bo qua */ }
   const id = window.__modelUI || (session && session.modelId && session.modelId() === "fx880btg" ? "fx880btg" : "fx580vnx");
   applyModelUI(id);
   log(skin880 ? "Mặt máy: 880 (lõi vẫn là ROM đang nạp — phím dùng mã 580)." : "Mặt máy: 580VN X.");
@@ -1095,7 +1123,7 @@ $("coreTestBtn") && $("coreTestBtn").addEventListener("click", async () => {
   const t0 = Date.now();
   out.textContent = "Đang thử tải lõi mượt…";
   try {
-    const m = await import("./emu/cem/adapter.js");
+    const m = await getCemAdapter();
     const mod = await m.loadCore();
     const ms = Date.now() - t0;
     const mem = mod && mod.HEAPU8 ? Math.round(mod.HEAPU8.length / 1048576) + " MB" : "";
@@ -1133,7 +1161,7 @@ $("probeExport").addEventListener("click", () => {
 /* Đổi mặt máy + bàn phím theo model đang chạy. */
 /* Mat may 880 co the dung voi loi 580 (skin) — vi loi giai lap moi chi chay
    dung fx-580VN X. "real880" = loi that su dang chay ROM 880 => dung ma that. */
-let skin880 = (typeof localStorage !== "undefined" && localStorage.getItem("casio.skin880") === "1");
+let skin880 = LS.getItem("casio.skin880") === "1";
 
 function applyModelUI(id) {
   const calc = $("calc"), lcdBox = document.querySelector(".lcdbox");
@@ -1695,6 +1723,8 @@ window.addEventListener("keyup", (ev) => {
 
 /* ---------------- WASM 4 chỗ ---------------- */
 function loadWasmBinary(url) {
+  // Bản HTML một file nhúng sẵn wasm -> không cần XHR (file:// cũng chạy).
+  if (globalThis.__LEGACY_WASM) return Promise.resolve(globalThis.__LEGACY_WASM);
   return new Promise((resolve, reject) => {
     try {
       const xhr = new XMLHttpRequest();
