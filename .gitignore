@@ -4,3 +4,6 @@ node_modules/
 .DS_Store
 .ci/
 dropbox/
+
+# bản dựng (phát hành qua release, không commit)
+dist/
