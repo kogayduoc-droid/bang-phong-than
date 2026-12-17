@@ -1,10 +1,13 @@
 CasioEmuMsvc — WebAssembly core build
 source  : https://github.com/telecomadm1145/CasioEmuMsvc
-commit  : 9f214ed7800fc8ef64dc7f8b89a5191202f09564
-built   : 2026-12-16T13:07:50Z
+commit  : 5531a6e2c1d2642f886345b6d9bad80d2ac1b864
+built   : 2026-12-17T10:05:55Z
 license : GPL-3.0
--rw-r--r-- 1 runner runner  365358 Dec 16 13:07 CasioEmuCore.data
--rw-r--r-- 1 runner runner  236244 Dec 16 13:07 CasioEmuCore.js
--rwxr-xr-x 1 runner runner 2776214 Dec 16 13:07 CasioEmuCore.wasm
--rw-r--r-- 1 runner runner     197 Dec 16 13:07 VERSION.txt
--rw-r--r-- 1 runner runner    3361 Dec 16 13:05 demo880.mjs
+-rw-r--r-- 1 runner runner  365358 Dec 17 10:05 CasioEmuCore.data
+-rw-r--r-- 1 runner runner  179493 Dec 17 10:05 CasioEmuCore.js
+-rwxr-xr-x 1 runner runner 2799213 Dec 17 10:05 CasioEmuCore.wasm
+-rw-r--r-- 1 runner runner     197 Dec 17 10:05 VERSION.txt
+-rw-r--r-- 1 runner runner   10906 Dec 17 10:03 adapter.js
+-rw-r--r-- 1 runner runner    4019 Dec 17 10:03 adapter.test.mjs
+-rw-r--r-- 1 runner runner    3296 Dec 17 10:03 demo580.mjs
+-rw-r--r-- 1 runner runner    3361 Dec 17 10:03 demo880.mjs
